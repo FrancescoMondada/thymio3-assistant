@@ -1,0 +1,29 @@
+{
+  "name": "thymio3-assistant",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The Thymio 3 voice assistant: it listens all the time, waits for \"Thymio\", records the sentence until it ends, and does what is asked. Everything runs in the browser.",
+  "scripts": {
+    "predev": "node scripts/copy-assets.mjs",
+    "prebuild": "node scripts/copy-assets.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@mintplex-labs/piper-tts-web": "^1.0.5",
+    "@mlc-ai/web-llm": "^0.2.89",
+    "@ricky0123/vad-web": "latest",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "thymio3-ts-api": "github:Mobsya/thymio3-ts-api#main",
+    "wasm-media-encoders": "^0.7.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.1.0",
+    "vite": "^8.4.4"
+  }
+}
