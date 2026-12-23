@@ -17,6 +17,10 @@ Pas encore : textes en anglais, allemand et italien, aide, arrêt par la voix.
 
 ## Lancer
 
+**En ligne : <https://francescomondada.github.io/thymio3-assistant/>** (republié à chaque envoi sur `main`, voir `.github/workflows/deploy.yml`). À cette adresse, le navigateur retélécharge les modèles (≈ 1,5 Go la première fois) ; GitHub Pages n'envoie pas les en-têtes d'isolation du serveur local, donc ce qui tourne en WebAssembly (dont la synthèse vocale) n'utilise qu'un seul cœur.
+
+Sur son ordinateur :
+
 ```bash
 npm install
 npm run dev      # http://localhost:5183 (même port que thymio3-voice : les modèles déjà chargés par le navigateur sont partagés ; n'en lancer qu'un à la fois)
