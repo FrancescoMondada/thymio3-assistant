@@ -139,7 +139,7 @@ export default function Attempt({ s, sentence, item, open, onToggle, onTouch, sc
   const here = at >= 0 ? at : every.length - 1;
   const [tone, outcome] = outcomeOf(sentence, item);
   const total = every.filter((x) => x.status === 'done').reduce((n, x) => n + totalOf(partsOf(x)), 0);
-  const now = performance.now();
+  const clock = performance.now();                            // (`now` is the translation of a kept message)
   const card = useRef(null);
   const show = () => requestAnimationFrame(() => card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));     // what was asked is on the screen
 
@@ -171,7 +171,7 @@ export default function Attempt({ s, sentence, item, open, onToggle, onTouch, sc
         <span className={`outcome ${tone}`}>{outcome}</span>
         <span className="totals">{seconds(workedMs(sentence))}{total > 0 ? ` · ${amount(total)}` : ''}</span>
       </button>
-      {!open && <Graph sentence={sentence} scale={scale} compact enlarge={enlarge} now={now} onPick={(id) => { onToggle(); pick(id); }} />}
+      {!open && <Graph sentence={sentence} scale={scale} compact enlarge={enlarge} now={clock} onPick={(id) => { onToggle(); pick(id); }} />}
       {open && (
         <div className="attempt-body">
           {notRun(item) && <NoRobot robot={s.robot} />}
@@ -191,7 +191,7 @@ export default function Attempt({ s, sentence, item, open, onToggle, onTouch, sc
           <Chain spans={every} lit={lit} current={current} onPick={pick} />
           {!notRun(item) && item?.result?.notes?.map(now).map((note) => <p key={note} className="muted small">{note}</p>)}          {/* (without a robot the box above says it) */}
           <div ref={card}>{current && <Card s={s} span={current} spans={every} />}</div>
-          <Graph sentence={sentence} scale={scale} current={current} onPick={pick} enlarge={enlarge} now={now} />
+          <Graph sentence={sentence} scale={scale} current={current} onPick={pick} enlarge={enlarge} now={clock} />
           <Table spans={every} current={current} onPick={pick} />
         </div>
       )}

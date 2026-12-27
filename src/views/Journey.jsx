@@ -6,6 +6,7 @@ import { isAttempt } from '../trace.js';
 import { perSecond } from '../work.js';
 import { Icon } from '../ui/common.jsx';
 import Phrases from '../ui/Phrases.jsx';
+import Safe from '../ui/Safe.jsx';
 import Attempt, { Chain } from './Attempt.jsx';
 import { scaleOf } from './Graph.jsx';
 import { t, several } from '../i18n.js';
@@ -81,8 +82,10 @@ export default function Journey({ s }) {
         <>
           <p className="legend">{rich(t('Longueur d’une ligne : le **temps**. Épaisseur : les **calculs par seconde**, estimés (au plus fort ici : {power}). Un calcul = une addition ou une multiplication. Hachuré : transmission ou robot.', { power: scale.power > 1 ? perSecond(scale.power) : '—' }))}</p>
           {shown.map((sentence) => (
-            <Attempt key={sentence.id} s={s} sentence={sentence} item={items.get(sentence.id)} scale={scale} enlarge={enlarge}
-              open={isOpen(sentence.id)} onToggle={() => toggle(sentence.id)} onTouch={() => setKept(sentence.id)} />
+            <Safe key={sentence.id}>
+              <Attempt s={s} sentence={sentence} item={items.get(sentence.id)} scale={scale} enlarge={enlarge}
+                open={isOpen(sentence.id)} onToggle={() => toggle(sentence.id)} onTouch={() => setKept(sentence.id)} />
+            </Safe>
           ))}
         </>
       )}

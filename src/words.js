@@ -536,4 +536,6 @@ export default [
   ['Écoute', 'Listening', 'Zuhören', 'Ascolto'],
   ['Essayer sans parler', 'Try without speaking', 'Ohne Sprechen ausprobieren', 'Prova senza parlare'],
   ['Journal des phrases', 'Log of the sentences', 'Protokoll der Sätze', 'Registro delle frasi'],
+  ['Cette partie de la page n’a pas pu s’afficher', 'This part of the page could not be shown', 'Dieser Teil der Seite konnte nicht angezeigt werden', 'Non è stato possibile mostrare questa parte della pagina'],
+  ['Tes essais sont toujours là.', 'Your attempts are still there.', 'Deine Versuche sind noch da.', 'I tuoi tentativi ci sono ancora.'],
 ];

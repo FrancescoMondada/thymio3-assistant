@@ -13,6 +13,7 @@ import Settings from './views/Settings.jsx';
 import QrShow from './ui/QrShow.jsx';
 import { APP_LINKS } from './share.js';
 import Talk from './ui/Talk.jsx';
+import Safe from './ui/Safe.jsx';
 import { Icon, useStore } from './ui/common.jsx';
 
 export default function App() {
@@ -66,17 +67,19 @@ export default function App() {
         </div>
       </header>
 
-      {transparent ? (
-        <main className="transparent">
-          <Counter s={s} />
-          <Talk s={s} compact />
-          <Start s={s} />
-          <nav className="subtabs" aria-label={t('Que regarder ?')}>
-            {[['journey', t('Analyse du traitement')], ['memory', t('Modèles et mémoire')]].map(([view, label]) => <button key={view} type="button" className={s.view === view ? 'on' : ''} aria-pressed={s.view === view} onClick={() => setView(view)}>{label}</button>)}
-          </nav>
-          {s.view === 'journey' ? <Journey s={s} /> : <Memory s={s} />}
-        </main>
-      ) : <Assistant s={s} />}
+      <Safe key={s.mode}>
+        {transparent ? (
+          <main className="transparent">
+            <Counter s={s} />
+            <Talk s={s} compact />
+            <Start s={s} />
+            <nav className="subtabs" aria-label={t('Que regarder ?')}>
+              {[['journey', t('Analyse du traitement')], ['memory', t('Modèles et mémoire')]].map(([view, label]) => <button key={view} type="button" className={s.view === view ? 'on' : ''} aria-pressed={s.view === view} onClick={() => setView(view)}>{label}</button>)}
+            </nav>
+            {s.view === 'journey' ? <Journey s={s} /> : <Memory s={s} />}
+          </main>
+        ) : <Assistant s={s} />}
+      </Safe>
 
       {settings && <Settings s={s} onClose={close} onShowLink={(kind) => { setSettingsOpen(false); setQr(kind); }} />}
       {qr && <QrShow text={APP_LINKS[qr]} label={qr === 'ios' ? t('Code QR pour Bluefy (iPad, iPhone)') : t('Code QR de l’application')} onClose={closeQr} />}
