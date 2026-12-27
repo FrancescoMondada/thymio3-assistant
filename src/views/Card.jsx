@@ -1,7 +1,7 @@
 // One operation of the chain: what it does, what it produced, and its figures.
 import { nextStep } from '../assistant.js';
 import { opOf, placeName, stationOfSpan } from '../ops.js';
-import { keyOf, weightsOf, partsOf, totalOf, powerOf, textTokens, rounded, byHand, whisperCalculations, VAD } from '../work.js';
+import { keyOf, weightsOf, partsOf, totalOf, powerOf, textTokens, rounded, avoidingTime, whisperCalculations, VAD } from '../work.js';
 import { durationMs } from '../trace.js';
 import { PHRASES } from '../stored.js';
 import { size, count } from '../team.js';
@@ -22,16 +22,16 @@ export function figuresOf(span, spans) {
   const parts = partsOf(span);
   const calc = totalOf(parts);
   const realTime = (audio) => (took > 0 && audio > 0 ? [`× ${nf((audio * 1000) / took, 1)}`, 'vitesse par rapport à la durée du son'] : null);
-  const hand = calc > 0 && [byHand(calc), 'pour les faire à la main, un calcul par seconde'];
+  const avoiding = calc > 0 && [avoidingTime(calc), 'd’évitement d’obstacles par le Thymio : autant de calculs'];
   const model = [
     weights && [count(weights), 'poids (nombres) du modèle'],
     calc > 0 && [rounded(calc), 'calculs (estimation)'],
-    hand,
+    avoiding,
     parts.length === 1 && powerOf(parts[0]) != null && [rounded(powerOf(parts[0])), 'calculs par seconde, en moyenne'],
   ];
   const NONE = ['aucun', 'réseau de neurones : calcul négligeable'];
   const NO_NETWORK = ['aucun', 'réseau de neurones : du traitement de signal'];
-  const signal = [calc > 0 && [rounded(calc), 'calculs (ordre de grandeur)'], hand, calc > 0 && powerOf(parts[0]) != null && [rounded(powerOf(parts[0])), 'calculs par seconde, en moyenne']];
+  const signal = [calc > 0 && [rounded(calc), 'calculs (ordre de grandeur)'], avoiding, calc > 0 && powerOf(parts[0]) != null && [rounded(powerOf(parts[0])), 'calculs par seconde, en moyenne']];
   let list = [];
   switch (keyOf(span)) {
     case 'ears/capture': list = [
@@ -55,7 +55,7 @@ export function figuresOf(span, spans) {
         Number.isFinite(o.tokPerS) && [nf(o.tokPerS), 'tokens générés par seconde'],
         weights && [count(weights), 'poids (nombres) du modèle'],
         calc > 0 && [rounded(calc), 'calculs (estimation)'],
-        hand,
+        avoiding,
         read && powerOf(read) != null && [rounded(powerOf(read)), 'calculs par seconde pendant la lecture'],
         write && powerOf(write) != null && [rounded(powerOf(write)), 'calculs par seconde pendant la génération'],
         weights && Number.isFinite(o.tokPerS) && [`${size((weights * 4.5 * o.tokPerS) / 8)}/s`, 'de poids relus en mémoire en générant'],

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { partsOf, totalOf, powerOf, weightsOf, amount, byHand, LLM, whisperCalculations } from '../src/work.js';
+import { partsOf, totalOf, powerOf, weightsOf, amount, avoidingTime, AVOIDING_PER_SECOND, LLM, whisperCalculations } from '../src/work.js';
 import { LLM_MODELS } from '../src/models.js';
 import { recent, createTrace } from '../src/trace.js';
 import { STATIONS, OPS, stationOfSpan } from '../src/ops.js';
@@ -59,17 +59,18 @@ test('Whisper listens to 30 s whatever the segment: only the writing changes wit
   assert.equal(total(2), total(10));
 });
 
-test('amounts are said with words, and as the time it would take by hand', () => {
+test('amounts are said with words, and as the time Thymio would need, avoiding obstacles', () => {
   assert.equal(amount(3.912e11), '390 milliards de calculs');
   assert.equal(amount(1.2e9), '1,2 milliard de calculs');
   assert.equal(amount(4.2e7), '42 millions de calculs');
   assert.equal(amount(5300), '5\u202f300 calculs'.replace('\u202f', (5300).toLocaleString('fr-CH').charAt(1)));
-  assert.equal(byHand(40), '40 secondes');
-  assert.equal(byHand(600), '10 minutes');
-  assert.equal(byHand(3 * 86400), '3 jours');
-  assert.match(byHand(3.9e11), /^12.?000 ans$/);
-  assert.equal(byHand(3.2e13), '1 million d’années');
-  assert.equal(byHand(null), '—');
+  assert.equal(AVOIDING_PER_SECOND, 400);
+  assert.equal(avoidingTime(400 * 40), '40 secondes');
+  assert.equal(avoidingTime(400 * 600), '10 minutes');
+  assert.equal(avoidingTime(400 * 3 * 86400), '3 jours');
+  assert.equal(avoidingTime(3.9e11), '31 ans');
+  assert.equal(avoidingTime(1.28e16), '1 million d’années');
+  assert.equal(avoidingTime(null), '—');
 });
 
 test('every operation belongs to a block of the chain', () => {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { nextStep } from '../assistant.js';
 import { opOf, placeName, stationOfSpan } from '../ops.js';
-import { keyOf, partsOf, totalOf, powerOf, amount, rounded, byHand } from '../work.js';
+import { keyOf, partsOf, totalOf, powerOf, amount, rounded, avoidingTime } from '../work.js';
 import { durationMs, workedMs } from '../trace.js';
 import { size } from '../team.js';
 import { Icon, seconds } from '../ui/common.jsx';
@@ -89,7 +89,7 @@ export function Chain({ spans, lit = spans.length, current, onPick }) {
 function Table({ spans, current, onPick }) {
   return (
     <table className="optable">
-      <thead><tr><th>#</th><th>opération</th><th>où</th><th>durée</th><th>calculs</th><th>à la main</th><th>calculs par seconde</th></tr></thead>
+      <thead><tr><th>#</th><th>opération</th><th>où</th><th>durée</th><th>calculs</th><th title="le temps qu’il faudrait au Thymio qui évite les obstacles pour faire autant de calculs">évitement d’obstacles</th><th>calculs par seconde</th></tr></thead>
       <tbody>
         {spans.map((span) => {
           const parts = span.status === 'done' ? partsOf(span) : [];
@@ -102,7 +102,7 @@ function Table({ spans, current, onPick }) {
               <td>{placeName(span)}</td>
               <td>{span.status === 'done' ? seconds(durationMs(span)) : '…'}</td>
               <td>{calc > 0 ? rounded(calc) : '—'}</td>
-              <td>{calc > 0 ? byHand(calc) : '—'}</td>
+              <td>{calc > 0 ? avoidingTime(calc) : '—'}</td>
               <td>{power ? rounded(power) : '—'}</td>
             </tr>
           );
@@ -171,7 +171,7 @@ export default function Attempt({ s, sentence, item, open, onToggle, onTouch, sc
             )}
             {at >= 0 && <span className="muted small">étape {at + 1} sur {every.length}</span>}
           </div>
-          {finished && total > 0 && <p className="byhand">Pour cette phrase : environ <b>{amount(total)}</b>. Une personne qui ferait un calcul par seconde, sans jamais s’arrêter, y passerait <b>{byHand(total)}</b>.</p>}
+          {finished && total > 0 && <p className="byhand">Pour cette phrase : environ <b>{amount(total)}</b>. Un Thymio qui évite les obstacles en fait 400 par seconde : il devrait les éviter pendant <b>{avoidingTime(total)}</b> pour en faire autant.</p>}
           <Chain spans={every} lit={lit} current={current} onPick={pick} />
           {item?.result?.notes?.map((note) => <p key={note} className="muted small">{note}</p>)}
           <div ref={card}>{current && <Card s={s} span={current} spans={every} />}</div>

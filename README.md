@@ -11,6 +11,15 @@ Deux modes :
 
 La définition de l'application (en anglais, avec les décisions prises) est dans [DEFINITION.md](DEFINITION.md).
 
+## Pour les enseignants
+
+Une leçon prête à projeter, qui ouvre un assistant vocal pièce par pièce (16 diapositives, en français) :
+
+- [les diapositives à projeter (PDF)](docs/diapositives-enseignants.pdf) ;
+- [les mêmes avec les notes pour l'enseignant (PDF, A4)](docs/diapositives-enseignants-notes.pdf).
+
+Sources dans `docs/slides/` ; `npm run docs:slides` refait les PDF (avec Chrome). La leçon n'a pas encore été donnée en classe.
+
 ## Ce qu'il faut
 
 - Un ordinateur avec **Chrome** (WebGPU pour les modèles, Web Bluetooth pour le robot) et un microphone.
@@ -32,7 +41,7 @@ On dit **une phrase qui commence par « Thymio »**. Elle passe par :
 
 Ensuite :
 
-- **un ordre** : le programme est envoyé au robot ; il dit « D'accord, je m'en occupe ! » et l'exécute (30 s au plus, bouton central = stop) ;
+- **un ordre** : le programme est envoyé au robot ; il dit « D'accord, j'exécute ton ordre ! » et l'exécute (30 s au plus, bouton central = stop) ;
 - **une question** (le modèle n'écrit aucun programme) : le modèle écrit une réponse courte, Piper en fait une voix, compressée en MP3, envoyée par Bluetooth et jouée par le robot ;
 - **un refus** de la vérification : le robot dit « Je ne sais pas faire ça ».
 
@@ -56,6 +65,7 @@ Le bouton rond charge les modèles, écoute, ou s'arrête. « Écrire » permet 
 
 ## Le mode transparent
 
+- **En haut, un petit compteur de calculs** depuis l'ouverture de la page, en trois parts : l'**écoute**, les **fausses détections** (sons lus qui n'étaient pas pour Thymio) et les calculs **utiles**. Le toucher l'ouvre : explications, comparaison avec le robot, remise à zéro.
 - **Au démarrage** : un encadré « Comment démarrer » et un exemple de chaîne, tant qu'il n'y a pas de tentative.
 - **Les tentatives** sont empilées, la plus récente en haut (20 au plus, tant que la page est ouverte). Le bruit de la salle (segments sans « Thymio ») est affiché aussi (une case permet de le masquer) ; il est compté à part et ne chasse jamais une tentative.
 - **Une tentative dépliée** montre : le total des calculs, puis **une case par opération**, dans l'ordre, à lire de gauche à droite (« ∥ » : en même temps) ; la fiche de l'opération choisie (ce qu'elle produit, ses chiffres) ; le graphe et le tableau. « Rejouer » et les flèches la repassent.
@@ -67,7 +77,7 @@ Le bouton rond charge les modèles, écoute, ou s'arrête. « Écrire » permet 
 
 **Mesurés** : les durées, les tokens lus et écrits par le modèle de langage, les octets (MP3, Bluetooth), les fichiers du disque, la mémoire graphique réservée (`src/probe.js`), les blocs WebAssembly.
 
-**Estimés** (`src/work.js`) : le nombre de calculs. Un navigateur ne peut pas compter ce que fait la puce ; le nombre est déduit du plan publié de chaque réseau. **Un calcul = une multiplication ou une addition.** À l'écran : « 390 milliards de calculs », et le temps qu'il faudrait **à la main, un calcul par seconde sans s'arrêter** (ici 12 000 ans).
+**Estimés** (`src/work.js`) : le nombre de calculs. Un navigateur ne peut pas compter ce que fait la puce ; le nombre est déduit du plan publié de chaque réseau. **Un calcul = une multiplication ou une addition.** À l'écran : « 390 milliards de calculs », et le temps pendant lequel **le Thymio devrait éviter des obstacles** pour en faire autant (ici 31 ans) : son comportement d'évitement est un tout petit réseau, environ 40 calculs 10 fois par seconde.
 
 | Opération | Comment c'est compté | Ordre de grandeur |
 |---|---|---|

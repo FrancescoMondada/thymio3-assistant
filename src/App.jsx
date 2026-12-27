@@ -6,6 +6,7 @@ import { charge } from './battery.js';
 import Assistant from './views/Assistant.jsx';
 import Journey from './views/Journey.jsx';
 import Start from './views/Start.jsx';
+import Counter from './views/Counter.jsx';
 import Memory from './views/Memory.jsx';
 import Settings from './views/Settings.jsx';
 import QrShow from './ui/QrShow.jsx';
@@ -66,6 +67,7 @@ export default function App() {
 
       {transparent ? (
         <main className="transparent">
+          <Counter s={s} />
           <Talk s={s} compact />
           <Start s={s} />
           <nav className="subtabs" aria-label="Que regarder ?">

@@ -15,6 +15,7 @@ import { getEnvironment, autoDevice } from './env.js';
 import { probe } from './probe.js';
 import { takeInventory, forgetFiles, countWebllmWeights } from './inventory.js';
 import { createStepper } from './stepper.js';
+import { emptyCount, addSentence, addPrepared } from './counter.js';
 
 export const trace = createTrace();
 
@@ -34,6 +35,7 @@ export const store = createStore({
   showProgram: kept('program', ['no', 'yes']) === 'yes',
   step: { on: false, pending: null },           // step by step: the operation that waits for "Next"
   tick: 0,                                      // counts the changes of the trace, so that the journey is drawn again
+  counter: emptyCount(),                        // every calculation since the page was opened (counter.js)
   team: { items: null, weights: null, error: null, ears: null, lastScript: null, measured: null },
   models: {
     stt: idle({ id: 'whisper-small' }),
@@ -255,6 +257,7 @@ export async function storeSounds() {
     for (const item of storedPlan(lang)) {
       setRobot({ sounds: { status: 'storing', text: `Je fabrique « ${item.text} »…` } });
       const t = await runTts(handles.tts, item.text);
+      store.set((s) => ({ ...s, counter: addPrepared(s.counter, `${handles.tts.kind}:${handles.tts.voice}`, t) }));
       const mp3 = await encodeForThymio(t.pcm, t.rate, { kbps: 16 });
       const fw = checkFirmwareAudio(mp3);
       if (!fw.ok) throw new Error(`Le robot refuserait ${item.name} : ${fw.detail}`);
@@ -367,6 +370,7 @@ trace.on((type, payload) => {
     if (stepper.on) hold();
   }
   if (type === 'sentence-end') {
+    store.set((s) => ({ ...s, counter: addSentence(counted(s.counter), payload) }));
     const kept = recent([...trace.sentences].reverse(), { always: (x) => x.endedAt == null }).reverse();
     trace.sentences.splice(0, trace.sentences.length, ...kept);
     if (trace.sentences.every((x) => x.endedAt != null)) release();
@@ -380,11 +384,19 @@ trace.on((type, payload) => {
 });
 
 let lastMeter = 0;
+let frames = 0;                                              // pieces of sound the detector has looked at (for the counter)
+const counted = (counter) => ({ ...counter, frames });
+export function resetCounter() {
+  frames = 0;
+  store.set((s) => ({ ...s, counter: emptyCount() }));
+}
+
 const onFrame = ({ speech, rms }) => {
+  frames++;
   const now = performance.now();
   if (now - lastMeter < 60) return;                          // the meter is drawn about 16 times a second
   lastMeter = now;
-  store.set((s) => ({ ...s, meter: { ...s.meter, speech, rms } }));
+  store.set((s) => ({ ...s, meter: { ...s.meter, speech, rms }, counter: counted(s.counter) }));
 };
 
 async function openEars(stream = null) {

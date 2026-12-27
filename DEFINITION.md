@@ -1,7 +1,7 @@
-# Thymio 3 voice assistant — global definition (version 2)
+# Thymio 3 voice assistant — global definition (version 3)
 
-Draft of 2026-12-21, rewritten after Francesco's correction: **the goal is to teach how a language model that works by voice really works.** The first version described only the assistant; it was wrong about the purpose.
-Everything marked **(decision)** is yours to settle; each has a proposal. Facts come from the benchmark `thymio3-voice` (measured on your Mac, with your robot) and are marked *measured*, *estimated* or *to verify*.
+First written 2026-12-21, after Francesco's correction: **the goal is to teach how a language model that works by voice really works.** Brought up to date 2026-12-27 to describe the application as it is; what is planned but not built is marked **not built**.
+Facts come from the application and from the benchmark `thymio3-voice` (measured on the author's Mac, with a real robot) and are marked *measured*, *estimated* or *to verify*.
 
 ## 1. Purpose
 
@@ -9,30 +9,33 @@ One application, two ways of using it, on the same engine:
 
 1. **Assistant mode** — it just works: the child says "Thymio, …", the robot does it or answers. Only the useful functions, a calm screen.
 2. **Transparent mode** — the same thing, but you *see* it all, explained so that **a child of 10 can follow**:
-   - **A. Loading and memory** — how the models (the "weights") come from the internet, where they are kept, how much memory each module takes, what each module is for.
-   - **B. Operation** — what is done, in which order, how long each operation takes and how much work it is; it can be run **step by step**.
+   - **A. Models and memory** — how the models (the "weights") come from the internet, where they are kept, how much room each one takes, what each one is for.
+   - **B. Operation** — what is done, in which order, how long each operation takes and how many calculations it needs; it can be run **step by step**.
 
-All of it through a graphical interface (pictures, bars, a path the sentence travels), with a **settings panel like the other apps** (Paramètres, key `D`, language, light/dark theme, shortcuts, link with the robot).
+As in the other Thymio 3 apps: the **settings** open from the application's icon (top left, or key `D`), and the **robot** is connected top right, where its name, battery and firmware then show.
 
 It is a teaching tool first; a working assistant second, and the working assistant is also the best demonstration.
 
 ## 2. Who, where
 
-- **Users:** children of about 10 to 14 with a teacher or a parent who explains; also a teacher alone, preparing a lesson. French first, then English, German, Italian (as the other apps).
-- **Setting:** one computer (laptop, possibly on a projector), its microphone, one robot next to it, a classroom that is not silent.
-- **Not in version 1:** tablets and phones (the models need WebGPU, the robot needs Web Bluetooth), several robots, several children talking at once, accounts.
+- **Users:** children of about 10 to 14 with a teacher or a parent who explains; also a teacher alone, preparing a lesson.
+- **Languages:** the spoken language can be French, English, German or Italian. The interface is in French only (**not built:** English, German, Italian).
+- **Setting:** one computer (a laptop with a GPU and Chrome or Edge, possibly on a projector), its microphone, one robot next to it, a classroom that is not silent.
+- **Not in version 1:** tablets and phones (never tried: about 1.5 GB of models, WebGPU and Web Bluetooth), several robots, several children talking at once, accounts, showing actual weights or weight matrices inside a model.
 
 ## 3. What a child lives
 
-**Assistant mode.** The teacher opens the page, it loads the models (first time about 1.5 GB, then from the browser's storage), **Connect the robot**, **Listen**. The state is always visible (*waiting for "Thymio"* …). The child says "Thymio, avance jusqu'au bord de la table": the robot says "Je réfléchis", then "D'accord, je m'en occupe !", then does it. "Thymio, comment tu t'appelles ?" → the robot answers aloud. The child speaks **one sentence that begins with the name** — an order or a question. "Thymio" alone gives nothing to do (the page says so); the one thing kept is this: if the child pauses after "Thymio" and the voice detector cuts the sound in two, the next sentence that starts within a few seconds (setting, 3 s) is the order — nothing waits, a complete sentence is handled at once, and nothing said later can be triggered by accident. Sentences without the name are ignored. The robot's centre button always stops it.
+**Assistant mode.** One round button: it loads the models (first time about 1.5 GB, then from the browser's storage), then listens; pressed again, it stops. The robot is connected with the button top right; the first time, the page offers to record three fixed sentences onto it. The state is always visible (*waiting for "Thymio"* …). The child says "Thymio, avance jusqu'au bord de la table": the robot says "Je réfléchis", then "D'accord, j'exécute ton ordre !", then does it. "Thymio, comment tu t'appelles ?" → the robot answers aloud. A question about what the robot perceives ("Tu vois un obstacle ?") is answered by a small program that reads the sensor and picks a sentence.
 
-**Transparent mode.** The same, seen from inside. **Changed 2026-12-22 (Francesco, after trying it): technical names and icons — no body parts, no "team"; on screen one box per *operation*, in the order they happen, read from left to right (a module appears each time it works).** The modules behind those operations:
+The child speaks **one sentence that begins with the name** ("Salut / Hé / Dis Thymio" too) — an order or a question. "Thymio" alone gives nothing to do (the page says so); the one thing kept is this: if the child pauses after "Thymio" and the voice detector cuts the sound in two, the next sentence that starts within a few seconds (setting, 3 s) is the order — nothing waits, a complete sentence is handled at once, and nothing said later can be triggered by accident. Sentences without the name are ignored. The robot's centre button always stops it.
+
+**Transparent mode.** The same, seen from inside, with **technical names and icons** (no body parts, no "team"). The modules behind the operations:
 
 | Module | What it does | In the engine |
 |---|---|---|
 | Microphone | samples the sound, 16 kHz | microphone |
 | Détection de voix (VAD) | cuts the signal into segments | Silero voice detector |
-| Transcription (STT) | segment → text | Whisper |
+| Transcription (STT) | segment → text | Whisper small |
 | Mot-clé | does it start with "Thymio"? | `wake.js` |
 | Modèle de langage (LLM) | writes a program or an answer, token by token | Qwen2.5 Coder 1.5B |
 | Vérification | only allowed instructions pass | `pyscript.js` |
@@ -41,137 +44,140 @@ It is a teaching tool first; a working assistant second, and the working assista
 | Transmission | to the robot | Bluetooth LE |
 | Robot | runs the program, plays the sound | Thymio 3, MicroPython |
 
-The last attempts are **kept and stacked** (newest first), each open to inspection and replay whatever happens afterwards; room noise (no keyword) never pushes them out. The graph shows **time as the length** of a line and **estimated computing power as its thickness**. Sections 4 and 5 below were written before these changes: where they differ, this section counts.
+## 4. Transparent mode — A. Models and memory
 
-## 4. Transparent mode — A. Loading and memory
+The tab **Modèles et mémoire** shows four places side by side: **Internet** (to download once), **Disk** (the browser's storage: stays when the page is closed), **Memory** (graphics chip and ordinary memory: where the calculating happens; emptied when the page is closed) and **Robot** (its sound files and program). Each model (LLM, STT, TTS, and the small VAD) is a box as tall as the room it takes in each place; a box that is not there yet is drawn empty, and fills while it downloads.
 
-A screen "**The team and its memory**": one card per module (Ears, Reader, Brain, Mouth, and the Body), each with:
+Touching a box gives what the model does, in one or two sentences; its number of weights; the time to download it and to put it into memory; the memory it takes; and a **"Did you know?"** (e.g. to write one token, the language model reads all its weights). Buttons: choose a smaller or bigger one (or another voice), download or load it, delete it from the disk (with a confirmation) — **the point is to see what changes**. The robot's box lists its files and the last program it received.
 
-- **A picture and a role in one or two sentences** ("The Reader listens to a sentence and writes what it heard. It knows 99 languages; it does not understand what it writes.").
-- **Where it comes from, and the journey of its weights** drawn as a path: *the internet* → *the browser's storage on the disk (stays when the page is closed)* → *the memory of the graphics chip (where it is used; gone when the page is closed)*. Each stage a bar filling in megabytes, with the time it took. Where the machine has one memory for everything (Apple chips) it says so.
-- **Its size in each place** (download, disk, memory), in megabytes, and what it is made of in one line ("about 244 million numbers: the ears-part kept in full, the writing-part squeezed to 4 bits each").
-- **A "who takes the most?" picture** (a stacked bar or a set of boxes whose sizes are proportional) for the whole page: disk, graphics memory, ordinary memory, robot.
-- **The robot as a place too:** its own storage holds the sounds sent by the page (`vc_*.mp3`, with sizes) and its memory holds the program being run.
-- **Buttons:** *load*, *forget this module* (empties its storage), *load a smaller / bigger one* (Whisper tiny/base/small; the Brain in two sizes) — **the point is to see what changes**.
-- A short **"Did you know?"** under each card (e.g. "To write one word, the Brain reads all of its 830 MB of numbers once").
-
-### What the browser can really tell us (honest list)
+### What the browser can tell (honest list)
 
 | What | How | Status |
 |---|---|---|
-| Download size and progress per file | callbacks of the two libraries | exact |
-| What is stored on the disk, per module | list the entries of the browser's cache (`transformers-cache`, `webllm/model` …), sum their sizes; total from `navigator.storage.estimate()` (1531 MB in caches today) | exact |
-| Graphics memory per module | wrap `GPUDevice.createBuffer` / `destroy` before anything loads and count live bytes, module by module (WebLLM also announces the size it needs: 1630 MB for the Brain) | counted by us, *to verify* |
-| Ordinary memory (JavaScript + WebAssembly) | `performance.measureUserAgentSpecificMemory()` (needs the page isolated: it is) | the call was refused inside the Claude pane (SecurityError); *to verify* in Chrome; fallback: JavaScript heap only |
-| Number of numbers in each model (parameters) | read from the model's configuration | exact |
-| The robot's stored files and sizes | the file listing of the robot | exact (already used) |
+| Download size and progress per file | callbacks of the libraries | exact |
+| What is stored on the disk, per model | the entries of the browser's caches, their sizes summed | exact |
+| Graphics memory per model | every `GPUBuffer` made and destroyed is counted (`probe.js`) | counted by the page |
+| WebAssembly memory | every block the page makes is counted | counted by the page |
+| Ordinary memory of the page | `performance.measureUserAgentSpecificMemory()`, on demand | needs the page "isolated": it is on the local server, not on GitHub Pages |
+| Number of weights | the makers' figures; the language model's own file is counted; the voice from its file size | exact or *estimated* |
+| The robot's files and sizes | the file listing of the robot | exact |
+
+On Apple chips the page says that graphics memory and ordinary memory are the same.
 
 ## 5. Transparent mode — B. Operation
 
-A screen "**The journey of a sentence**", shown as a path of stations with one **lane per place** under it (the page's graphics chip, the page's processor, the Bluetooth link, the robot). Each operation is a block on its lane; time runs left to right; blocks that happen at the same time overlap (e.g. the robot says "Je réfléchis" while the Brain is writing).
+At the top of the transparent mode, a small **counter of calculations** since the page was opened, running while the microphone is open, in three parts: **listening** (sound processing and voice detection), **wrong detections** (reading sounds that were not for Thymio) and **useful** (the sentences said to it). Touching it gives what each means, the comparison with the robot, and a reset.
 
-Each operation, when clicked or reached in step mode, shows a **card**: what it does in plain words, its **number** (1, 2, 3 … the order), where it runs, **how long**, **how much work**, **how much memory it touches**, and **the thing it produces**, drawn:
+The tab **Analyse du traitement**. Each sentence is an **attempt**, kept in a stack (newest first, 20 at most while the page is open). Segments without the keyword are shown too (a box hides them); they are counted apart and never push an attempt out. A new order or question opens by itself; the attempt being looked at stays open, whatever arrives.
 
-| # | Operation | What the child sees |
+An open attempt shows:
+
+- the **total** number of calculations, and how long Thymio would have to avoid obstacles to make as many;
+- **one box per operation, in the order they happen, read from left to right** (a module appears each time it works; `∥` = at the same time);
+- the **card** of the chosen operation: what it does in plain words, its number, where it runs, how long, how many calculations, and **the thing it produces**, drawn;
+- a **graph** with one lane per place (microphone, processor, graphics chip, Bluetooth, robot): the length of a line is its time, its thickness the calculations per second (transmission and robot are hatched);
+- a **table** of the operations.
+
+| Box | What the child sees on its card |
+|---|---|
+| Capture | the wave of the sound |
+| Découpage | the segment, and the number of 32 ms windows analysed |
+| Transcription | the words; calculations to listen (always 30 s) and to write |
+| Mot-clé | the words, with "Thymio" lit up, or not |
+| Je réfléchis | the stored sentence the robot plays while the model works |
+| Code | the program, **one token at a time**; tokens read and written |
+| Vérification | each line of the program; a refusal in red with the reason |
+| Réponse (a question) | the answer, token by token |
+| Synthèse | the sound wave of the voice |
+| Encodage | the size before and after (MP3, 16 kbit/s) |
+| Envoi du programme / du son | size, time and rate over Bluetooth — the reason the sound is made small |
+| Exécution / Lecture | the program run, or the sound played (by the robot, else by the computer) |
+| Je ne sais pas | the sentence said when a program is refused |
+
+**Not built:** the spectrogram Whisper looks at; the five candidates for each token and their chances.
+
+### How "how many calculations" is shown (honest)
+
+A browser cannot count what the chip does, so the number is **estimated** (`work.js`) from the published layout of each network. **One calculation = one multiplication or one addition.** It is said as "390 milliards de calculs", and compared with a simple machine operation, on the same robot: how long Thymio would have to **avoid obstacles** to make as many (its firmware behaviour is a tiny network, about 40 calculations 10 times a second). *(Changed 2026-12-27: the earlier "by hand" comparison made little sense.)*
+
+| Operation | How it is counted | Order of magnitude |
 |---|---|---|
-| 1 | Listening | the wave of the sound as it arrives; a band shows when the detector thinks someone speaks |
-| 2 | Cutting a sentence | the sentence marked on the wave; the 0.9 s of silence that ends it |
-| 3 | Turning sound into a picture | the "spectrogram" Whisper actually looks at (*to verify* that the library lets us read it) |
-| 4 | Reading (Whisper) | the words appearing |
-| 5 | Is it for me? | "Thymio" lit up in the words, or "not for me" |
-| 6 | Preparing the question for the Brain | the instructions, the examples and the question, cut into **small pieces** (tokens) shown as coloured chips with their count (981 in the benchmark) |
-| 7 | The Brain reads everything | a bar: the time spent reading the 981 pieces at once (measured: ≈ 1 s the first time) |
-| 8 | The Brain writes, **one piece at a time** | the program appearing piece by piece, and at each piece **the five candidates and their chances** as bars (WebLLM can return them, `top_logprobs`); the chosen one lights up |
-| 9 | Checking | each word of the program ticked against the list of what is allowed; a refusal in red with the reason |
-| 10 | (Question) Voice | the answer text becomes a sound wave (Piper) |
-| 11 | (Question) Making the small sound file | the size before and after (MP3, 16 kbit/s) |
-| 12 | Sending to the robot | a progress bar over the Bluetooth link (4.2 KB/s measured) — the reason the answer is made small |
-| 13 | The robot acts | its lights, its movement, a timeline from the robot's own messages |
+| Découpage (Silero) | layers read from the network's file | 43 million per second of sound |
+| Transcription (Whisper small) | 30 s of listening whatever the segment (convolutions, layers, attention), then each token written | 390 billion per segment, even for a noise |
+| Language model (1.5B) | each token read (without the token table) or written (all weights), plus attention to the tokens before | 2.7 billion per token read, 3 to 4 billion per token written |
+| Voice (Piper) | layer by layer, from the training code; the network works at finer and finer steps | 3 to 5 billion per second of speech |
+| Capture, MP3 | signal processing, no network: very rough | millions per second of sound |
 
-### How "how much work" is shown (honest)
+Nothing is counted for the keyword and the check (next to nothing), nor for Bluetooth and the robot. The card of the language model also gives how many bytes of weights are read again each second while it writes: the reason writing is slow.
 
-The browser cannot say "this operation used 37 % of the chip". What it can say:
+- **Time** of each operation is measured on the page side. The robot's side comes from its messages and is uncertain by a few tenths of a second.
+- **Not built:** a light for the load of the processor.
 
-- **Time** of each operation: exact (page side). The robot's side comes from its messages and has an uncertainty of a few tenths of a second (measured in the benchmark: the page is busy and reads them late).
-- **Where it runs**: the graphics chip, the processor, the Bluetooth link, the robot's own computer.
-- **Amount of calculation, estimated**: about 2 × (number of numbers in the model) × (number of pieces processed). Always labelled *estimated*, with the formula one click away. Example: reading 981 pieces with 1.5 billion numbers ≈ 3 000 billion small calculations. Divided by the time, it gives the **speed reached** (calculations per second), which also lets one *see* that reading 981 pieces at once is much faster per piece than writing them one by one.
-- **Memory read**: for each piece the Brain writes, it reads all its weights once (≈ 830 MB): at 28 pieces per second ≈ 23 GB/s. This is *the reason* writing is slow, and it is a number the page can compute.
-- **How hot the processor is**, only as a coarse light (nominal / fair / serious / critical) from the browser's *Compute Pressure* (it exists in Chrome; there is nothing equivalent for the graphics chip).
+### Step by step and replay
 
-### Step by step
-
-- **Live step mode:** the engine stops **before each operation**; the child presses *Next* (or Space) to let it run; the card shows what is about to happen and what it will need. The microphone is not heard while stopped.
-- **Replay:** after any sentence, *Replay* shows the same journey again, slowly, from what was recorded (also forward/back by step, and a speed slider). This is what a teacher will use with a class.
-- **Play all:** back to normal speed, the timeline filling in.
+- **Pas à pas:** the engine stops **before each operation**; *Suivant* (or Space) lets it run. The microphone is not listened to meanwhile.
+- **Rejouer:** after a sentence, its operations are gone through again one by one from what was recorded; arrows go forward and back. **Not built:** a speed slider.
 
 ## 6. How it works (engine)
 
 ```
-microphone → Ears (voice detector) → one sentence → Reader (Whisper) → Name check ─ no → ignored
-                                                                             └ yes → Brain (program or answer) → Checker → robot runs it
-                                                                                                          └ answer → Mouth (voice → MP3) → robot plays it
+microphone → voice detector (VAD) → one segment → Whisper → keyword? ─ no → ignored
+                                                                   └ yes → language model (program or answer) → check → robot runs it
+                                                                                                   └ answer → voice (TTS) → MP3 → robot plays it
 ```
 
-- **One pipeline, instrumented.** Every operation is a *span*: `{id, number, station, name, device, start, end, bytes touched, calculation estimate, inputs, outputs}` written to a **trace** by one small module (`trace.js`). The assistant view ignores most of it; the transparent views *are* the trace (live, or replayed). Building this first means nothing has to be added to the engine afterwards.
-- **Gates.** Before each span the engine calls `await gate(span)`: free in normal mode, waits for *Next* in step mode.
-- **One thing at a time.** While a sentence is being handled new sentences are ignored (a light signal tells why). The microphone is paused while the robot makes a sound, so it does not hear itself.
+- **One pipeline, instrumented.** Every operation is a *span* (`{id, sentence, number, station, name, device, model, start, end, status, inputs, outputs, …}`) written to a **trace** (`trace.js`). The assistant view ignores most of it; the transparent views *are* the trace, live or replayed. The calculations are worked out from the spans when they are shown.
+- **Gates.** Before each operation the engine waits at a gate: free in normal mode, held until *Suivant* in step mode.
+- **One thing at a time.** While a sentence is being handled a new one is not read ("busy"). The microphone is muted while the robot or the computer makes a sound, so it does not hear itself.
 - **Program safety** (from the benchmark): every name checked against a list, limited length, 30 s limit, centre button; the robot never keeps running by itself.
-- **Everything local.** No audio or text leaves the computer; the network is used to load the page and to download the models once.
+- **Everything local.** No audio or text leaves the computer; the network is used to load the page, the voice runtime and the models.
 
-## 7. Settings panel (like the other apps)
+## 7. Settings panel
 
-Same pattern as `thymio3-learn` / `thymio3-draw` (React, `i18n.js` fr/en/de/it, `store.js`, Settings and Help components, folded sections, key `D`). It holds **all** settings:
+It opens from the application's icon (top left) or with key `D`.
 
-| Section | Settings |
+| Section | What is there |
 |---|---|
-| **General** | language of the interface · light / dark theme · mode (Assistant / Transparent) · shortcuts list · QR code of the page for another computer |
-| **Listening** | sensitivity of the voice detector · silence that ends a sentence (0.9 s) · sound kept before the voice (0.4 s) · shortest sentence (0.4 s) · wake word on/off · pause the microphone during the robot's sounds |
-| **Models** | speech model (tiny / base / small) · language model · voice (Piper voices) · where to run (auto / graphics chip / processor) · MP3 quality for the robot |
-| **Answers** | answer questions aloud · show the program · the stored robot sounds (store / replace / delete `vc_*`) |
-| **Robot** | connection, firmware, battery, link log, test of the link · the 30 s limit |
-| **Transparent mode** | live step mode on/off and which operations stop · level of detail (*story* for a child, *numbers*, *expert*) · speed of replay · show estimates and formulas |
-| **Data** | export the sentences (text, program, timings; never sound) · erase everything stored · reset to defaults |
+| At the top | spoken language · light / dark / automatic · show the program (Assistant mode) · QR code of the public page (generic, and iOS · Bluefy) |
+| Robot | when connected: battery and firmware, stop the robot, the three stored sentences (record, reread, delete old test sounds) |
+| Modèles | speech model (tiny / base / small), language model, voice engine and voice; load |
+| Écoute | silence that ends a sentence, sound kept before the voice, shortest sentence, sensitivity, pause allowed after "Thymio" alone |
+| Essayer sans parler | test sentences, a recorded file |
+| Journal des phrases | what was heard, the decision, the program, the durations |
+
+The robot is **connected from the top bar**, not from here. Only the mode, the tab, the appearance and "show the program" are remembered after the page is closed.
+
+**Not built:** interface language, help, level of detail, speed of replay, export, reset to defaults.
 
 ## 8. What is measured, estimated, to verify
 
 | | |
 |---|---|
-| *Measured* | Whisper small writes the right words where base failed ("si tu es" → "situé"), 1.1 s for a 3 s clip; the Coder 1.5B model writes the right program for 9 of 9 test sentences (0.7–1.2 s warm, 2.2 s cold, ≈ 28 pieces per second, prompt 981 pieces), a spoken answer in 0.3–0.9 s; robot upload 4.2 KB/s; first movement 8.7 s after the end of the sentence (first run, with the thinking sound, the stored answer and the upload); a script load plays a 0.23 s chime; caches hold 1.5 GB on this Mac; Whisper small 586 MB, the Brain ≈ 830 MB on disk and 1630 MB in graphics memory. |
-| *Estimated* | amount of calculation by the formula above; 3–5 s extra for a spoken answer; 9 s or more on a school laptop. |
-| *To verify* | how Whisper writes "Thymio" in a child's voice; false wake-ups in a class; whether the microphone hears the robot's speaker; graphics memory per module by wrapping `createBuffer`; ordinary memory call outside the Claude pane; the Whisper spectrogram and token candidates through transformers.js; showing the Brain's pieces as chips (needs its tokenizer, a few MB more); the Compute Pressure light in Chrome. |
+| *Measured* (benchmark) | Whisper small writes the right words where base failed ("si tu es" → "situé"), 1.1 s for a 3 s clip; the Coder 1.5B model writes the right program for 9 of 9 test sentences (0.7–1.2 s warm, 2.2 s cold, ≈ 28 tokens per second, prompt 981 tokens), a spoken answer in 0.3–0.9 s; robot upload 4.2 KB/s; first movement 8.7 s after the end of the sentence (first run, with the thinking sound, the stored answer and the upload); a script load plays a 0.23 s chime; Whisper small 586 MB and the language model ≈ 880 MB on disk, 1630 MB of graphics memory for the latter. |
+| *Estimated* | the numbers of calculations (§5); 3–5 s extra for a spoken answer; 9 s or more on a school laptop. |
+| *To verify* | how Whisper writes "Thymio" in a child's voice; false wake-ups in a class; the colours of the ground one by one on the robot; the battery read at connection on the robot; the QR codes scanned by a second device; the models and the robot from the public address. |
 
 ## 9. Safety, privacy
 
-No audio or text leaves the computer; the page shows that it is listening (its state line and the browser's microphone indicator) and one button stops listening. Audio is not stored. Export is explicit and never contains sound. The robot cannot be left running (30 s, centre button). The help states that the edge sensor cannot tell a table edge from a black line.
+No audio or text leaves the computer; the page shows that it is listening (its state line and the browser's microphone indicator) and one button stops listening. Audio is not stored: only a coarse outline of each wave, and the sentences as text, are kept in the page while it is open. The robot cannot be left running (30 s, centre button). The edge sensor cannot tell a table edge from a black line (**not built:** a help that says so).
 
 ## 10. Building blocks
 
-- **Stack:** React 19 + Vite, `i18n.js`, `store.js`, as `thymio3-learn` and `thymio3-draw` (so the settings, the help, the QR share and the theme can be taken from them). Port 5183, same as the benchmark (they share the browser's stored models; run one at a time).
-- **Reused from the benchmark (copied, tested):** speech to text, the model call with program/answer prompts and checkers (`pyscript.js`, `directions.js`, `numbers.js`, `chat.js`), the robot link and script (`robot.js`, `script_mode.py`, stored sounds), the voice and MP3 (`tts.js`, `mp3.js`, `firmware-audio.js`).
-- **New:** `trace.js` (spans, gates, replay), `listen.js` (Ears), `wake.js` and `session.js` (written, untested), `memory.js` (what is where, how much), `work.js` (the estimate formulas and parameter counts), the views (Map, Team and memory, Journey and timeline, Step controller), the texts of the explanations in four languages (French first, written for a 10-year-old).
+- **Stack:** React 19 + Vite, a small store of its own (`store.js`). Local port 5183, the same as the benchmark (they share the browser's stored models; run one at a time). Published with GitHub Pages at every push to `main`.
+- **From the benchmark (copied, tested there):** speech to text, the model call with its program and answer prompts and checks (`llm.js`, `chat.js`, `pyscript.js`, `directions.js`), the robot link and script (`robot.js`, `py/script_mode.py`, `stored.js`), the voice and MP3 (`tts.js`, `mp3.js`, `firmware-audio.js`).
+- **Written for the application:** `trace.js` (spans, gates, what is kept), `listen.js` (microphone and detector), `engine.js` and `chain.js` (the chain), `wake.js` and `session.js` (the keyword), `probe.js` and `inventory.js` (what is where, how much), `work.js` (the estimates), the views, and the texts of the explanations (`ops.js`, `team.js`).
 
-## 11. Steps (each can be tried before the next)
+## 11. Steps
 
-1. **The trace and the listening** — engine skeleton with spans and gates; microphone → sentences → Whisper → "Thymio" found or not; a plain page that lists the spans and the decision. Tried on audio files, then in the room. *(Built and tried 2026-12-21: in the pane on recordings, then by the user with a real microphone: works.)*
-2. **The chain, assistant mode complete** — orders and questions to the model and the robot, one thing at a time, microphone paused during the robot's sounds; the calm assistant screen. *(Built 2026-12-21, tried in the pane on typed sentences and a recording, without a robot; the robot part is the benchmark's tested code, not yet tried in this app.)*
-3. **Transparent A: the team and its memory** — module cards, the path of the weights, disk/graphics/ordinary memory counted, the robot's storage, load/forget/smaller-bigger. *(Built 2026-12-22, tried in the pane with the small speech model and voice; texts in French only, to be corrected; not yet seen by the user or with a robot.)*
-4. **Transparent B: the journey of a sentence** — the path with lanes, the cards of the 13 operations, estimates, live step mode, replay. *(Built 2026-12-22 together with a clean interface for both modes, after Francesco found that the transparent mode could not listen and the assistant was full of parameters: one round button in both modes, all parameters in a settings panel, stations map, operation card, lanes, step by step, replay, and the memory redrawn as four places. Interface in French. Tried in the pane with stand-ins for the three models; not with the real models, the microphone or the robot. Not done: the spectrogram, the token candidates.)* *(Reworked the same day after Francesco's test: technical terminology, a stack of kept attempts with replay, figures for every operation, power as line thickness. Tried in the pane with stand-ins.)*
-5. **For a child** — pictures, the explanation texts in four languages, level of detail, help, settings polish.
-6. **A real lesson** — a 10-year-old and a teacher try it; export, correct what confuses; tune the thresholds from what really happened.
-7. **Publication** — a static page, a short manual, a QR code.
+1. **The trace and the listening** — *done 2026-12-21; tried with a real microphone.*
+2. **The chain, assistant mode complete** — *done 2026-12-21; tried with a real robot.*
+3. **Transparent A: models and memory** — *built 2026-12-22.*
+4. **Transparent B: the journey of a sentence** — *built 2026-12-22, reworked after tries: technical names, a stack of attempts with replay, one box per operation, calculations in plain words and compared with the robot avoiding obstacles. Not built: spectrogram, token candidates.*
+5. **For a child** — *partly: French explanations, a "how to start" box, figures in plain words. Not built: other languages, level of detail, help.*
+6. **A real lesson** — a 10-year-old and a teacher try it; correct what confuses; tune the thresholds from what really happened. *Not done.*
+7. **Publication** — *the public page, its QR code and slides for teachers (`docs/`) are there; a short manual is not written.*
 
-## 12. Decisions for you
+## 12. When is it good enough? (targets to be confirmed by measuring)
 
-1. **One app, two modes on the same engine** (Assistant / Transparent), rather than two apps. *Proposal: yes — the transparent mode then explains exactly the thing that is being used.*
-2. **The picture for the child:** a map of stations a sentence travels through (Ears, Reader, Name check, Brain, Checker, Mouth, Body). Do you prefer another story (a factory, a relay race, a post office)? *Proposal: the map, drawn in our own simple SVG icons like the sibling apps.*
-3. **Language of the explanations:** French first, written by me for you to correct, then English/German/Italian. *Proposal: yes.*
-4. **"How much work":** time, place, an *estimated* number of calculations and the memory read, plus a coarse processor light; no percentage of the chip (impossible in a browser). *Proposal: yes, with the limits stated on screen.*
-5. **Step by step:** live pause before each operation *and* replay of recorded sentences. *Proposal: both.*
-6. **Real numbers inside the model** (showing a few actual weights, or a picture of a weight matrix): *Proposal: not in version 1* — we show the count of numbers, the memory they take, the pieces and the candidates for the next word. It can be a later "look inside" screen.
-7. **Wake word** *(settled 2026-12-21)*: one sentence that begins with "Thymio" (Salut/Hé/Dis Thymio accepted); no waiting window for a complete sentence — the answer is never delayed by a wait. *Refined 2026-12-21 after the first robot test:* a short pause after the name cuts the sound in two ("Thymio" / the order), so after "Thymio" alone the next sentence that starts within 3 s (setting, 0 = off) is taken as the order; it costs no delay because nothing was to be done after the name alone, and nothing said later can become an order. "Thymio" alone does nothing (the page shows "heard the name, but no order"). The wake-word check is itself an operation shown in the journey. (An earlier draft had an 8 s window; it was dropped.)
-8. **Computers:** Chrome or Edge on a laptop with a GPU; a weak school laptop is measured in step 6 (and then the Transparent mode shows *why* it is slow, which is a lesson in itself). *Proposal: yes.*
-
-## 13. When is it good enough? (targets to be confirmed by measuring)
-
-- **Assistant:** a clear sentence starting with "Thymio" is accepted 9 times out of 10 in a quiet room; fewer than one false wake-up in 10 minutes of class chatter; from the end of the sentence to the start of the movement about 6 s on your Mac; a misunderstood order never does anything but a short, stoppable movement.
-- **Transparent:** a 10-year-old, with a teacher, can say after ten minutes **where the models are kept**, **why the first start is slow**, **which operation takes the longest and why**, and **that the robot's brain writes one piece at a time** — checked in step 6 with a real child, not by me.
+- **Assistant:** a clear sentence starting with "Thymio" is accepted 9 times out of 10 in a quiet room; fewer than one false wake-up in 10 minutes of class chatter; from the end of the sentence to the start of the movement about 6 s on the author's Mac; a misunderstood order never does anything but a short, stoppable movement.
+- **Transparent:** a 10-year-old, with a teacher, can say after ten minutes **where the models are kept**, **why the first start is slow**, **which operation takes the longest and why**, and **that the language model writes one token at a time** — checked in step 6 with a real child, not by me.

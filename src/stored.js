@@ -7,7 +7,7 @@
 //     buffer receives the next spoken answer.
 // The assistant stores three phrases, said at once because the voice would take seconds to make and to send:
 //   think  at the end of the child's sentence, while the Brain works
-//   ok     before an order is carried out ("D'accord, je m'en occupe !")
+//   ok     before an order is carried out ("D'accord, j'exécute ton ordre !")
 //   sorry  when the program the Brain wrote was refused, or when it wrote nothing usable
 // (The benchmark's own sounds vc_forward.mp3, vc_turn.mp3... may still be on the robot: they are ours too and can be deleted from the page.)
 export const STORED_KEYS = ['think', 'ok', 'sorry'];
@@ -15,7 +15,7 @@ export const storedName = (key) => `vc_${key}.mp3`;
 export const isMine = (name) => /^vc_[a-z]+\.mp3$/.test(name);
 
 export const PHRASES = {
-  fr: { think: 'Je réfléchis.', ok: "D'accord, je m'en occupe !", sorry: 'Je ne sais pas faire ça.' },
+  fr: { think: 'Je réfléchis.', ok: "D'accord, j'exécute ton ordre !", sorry: 'Je ne sais pas faire ça.' },
   en: { think: 'Let me think.', ok: "Okay, I'm on it!", sorry: "I don't know how to do that." },
   de: { think: 'Ich überlege.', ok: 'Okay, ich mache das!', sorry: 'Das kann ich nicht.' },
   it: { think: 'Ci penso.', ok: 'Va bene, ci penso io!', sorry: 'Non so farlo.' },

@@ -129,10 +129,13 @@ export function rounded(n) {                                                    
 export const amount = (n) => (n == null ? '—' : `${rounded(n)}${two(n) >= 1e6 ? ' de' : ''} calculs`);
 export const perSecond = (n) => (n == null ? '—' : `${amount(n)} par seconde`);
 
-// the same work done by hand by one person: one calculation every second, without ever stopping
-export function byHand(calculations) {
+// The comparison is a simple thing that a machine does, on the same robot: avoiding obstacles. The firmware's own behaviour is a very small
+// network (7 sensors, 2 motors, main/ann.c): about 40 calculations, 10 times a second.
+export const AVOIDING_PER_SECOND = 400;
+// how long Thymio would have to avoid obstacles to make as many calculations
+export function avoidingTime(calculations) {
   if (calculations == null) return '—';
-  const YEAR = 365.25 * 86400, s = calculations;
+  const YEAR = 365.25 * 86400, s = calculations / AVOIDING_PER_SECOND;
   const say = (v, one, several) => `${fr(two(v))} ${two(v) >= 2 ? several : one}`;
   if (s < 90) return say(Math.max(1, Math.round(s)), 'seconde', 'secondes');
   if (s < 5400) return say(s / 60, 'minute', 'minutes');

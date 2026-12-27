@@ -1,0 +1,19 @@
+{
+  "v": 5,
+  "createdOnFiles": { "v": 1, "at": "2026-12-27T08:40:28Z" },
+  "lists": "css",
+  "format": { "v": 1, "shared": ["project/deck.css"] },
+  "title": "L’assistant vocal par IA, pièce par pièce",
+  "order": ["cover", "accueil", "essai", "voyage", "entendre", "ecrire", "motcle", "llm", "verifier", "repondre", "calculs", "ecoute", "memoire", "voir", "retenir", "preparer"],
+  "sections": {
+    "s1": { "description": "Se poser la question, puis essayer.", "start": "cover" },
+    "s2": { "description": "Le voyage d’une phrase, élément par élément.", "start": "voyage" },
+    "s3": { "description": "Ce que cela demande : des calculs et de la mémoire.", "start": "calculs" },
+    "s4": { "description": "Ce qu’il faut retenir et comment préparer la leçon.", "start": "retenir" }
+  },
+  "faces": {
+    "nunito": { "family": "Nunito", "href": "https://fonts.googleapis.com/css2?family=Nunito:wght@600..900&display=swap" },
+    "nunito-sans": { "family": "Nunito Sans", "href": "https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&display=swap" }
+  },
+  "designSystems": []
+}
