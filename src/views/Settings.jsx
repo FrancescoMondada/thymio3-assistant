@@ -2,10 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   loadModel, chooseModel, feedAudio, playAsMicrophone, decodeTo16k, setLang, setSettings, sayTyped, setTheme, setShowProgram,
-  connectToRobot, disconnectFromRobot, stopTheRobot, storeSounds, deleteOldSounds, refreshStored,
+  stopTheRobot, storeSounds, deleteOldSounds, refreshStored,
 } from '../assistant.js';
 import { STT_MODELS, LLM_MODELS, TTS_ENGINES, LANGS } from '../models.js';
 import { TESTS } from '../sentences.js';
+import { charge } from '../battery.js';
+import { APP_URL } from '../share.js';
 import { Icon, seconds } from '../ui/common.jsx';
 
 const Row = ({ label, children }) => <div className="row"><span className="row-label">{label}</span><div className="row-value">{children}</div></div>;
@@ -56,10 +58,11 @@ function Robot({ s }) {
   const r = s.robot;
   return (
     <>
-      <Row label={r.status === 'on' ? `Connecté à ${r.name}` : 'Liaison Bluetooth'}>
-        {r.status !== 'on' && <button type="button" className="btn" onClick={connectToRobot} disabled={!r.supported || r.status === 'connecting'}>{r.status === 'connecting' ? 'Connexion…' : 'Connecter le robot'}</button>}
-        {r.status === 'on' && <><button type="button" className="btn" onClick={stopTheRobot}>Arrêter le robot</button><button type="button" className="btn" onClick={disconnectFromRobot}>Déconnecter</button></>}
-      </Row>
+      {r.status !== 'on' && <p className="muted small">Le robot se connecte avec le bouton en haut à droite.</p>}
+      {r.status === 'on' && <Row label={r.name}><button type="button" className="btn" onClick={stopTheRobot}>Arrêter le robot</button></Row>}
+      {r.status === 'on' && (r.battery != null || r.firmware) && (
+        <p className="muted small">{[r.battery != null && `Batterie : ${charge(r.battery)} % (${r.battery.toFixed(2).replace('.', ',')} V, lue à la connexion)`, r.firmware && `Micrologiciel : ${r.firmware}`].filter(Boolean).join(' · ')}</p>
+      )}
       {!r.supported && <p className="bad">Ce navigateur n’a pas le Bluetooth (Chrome sur ordinateur, ou Bluefy sur iPad).</p>}
       {r.error && <p className="bad">{r.error}</p>}
       {r.status === 'on' && (
@@ -150,7 +153,7 @@ function Journal({ s }) {
   );
 }
 
-export default function Settings({ s, onClose }) {
+export default function Settings({ s, onClose, onShowLink }) {
   useEffect(() => {
     const esc = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', esc);
@@ -172,6 +175,11 @@ export default function Settings({ s, onClose }) {
         <Row label="Montrer le programme (mode Assistant)">
           <Seg value={s.showProgram} options={[[true, 'Oui'], [false, 'Non']]} onChange={setShowProgram} />
         </Row>
+        <Row label="Lien vers l’application">
+          <button type="button" className="btn" onClick={() => onShowLink('web')}><Icon name="qr" size={16} />Code QR générique</button>
+          <button type="button" className="btn" onClick={() => onShowLink('ios')}><Icon name="qr" size={16} />iOS · Bluefy</button>
+        </Row>
+        <p className="muted small">Affiche en plein écran un code QR à scanner avec la caméra d’un autre appareil. Le code générique ouvre son navigateur ; le code Bluefy ouvre Bluefy (à installer) sur iPad et iPhone. L’application a besoin d’environ 1,5 Go de modèles : elle n’a pas été essayée sur tablette ni téléphone. Adresse : <a className="app-link" href={APP_URL} target="_blank" rel="noopener noreferrer">{APP_URL.replace(/^https:\/\//, '')}</a></p>
         <h3>Robot</h3>
         <Robot s={s} />
         <details><summary>Modèles</summary><Models s={s} /></details>

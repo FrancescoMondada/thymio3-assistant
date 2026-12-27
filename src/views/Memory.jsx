@@ -1,5 +1,6 @@
 // Transparent mode, second picture: models and memory. Four places side by side (the internet, the disk, the memory, the robot), each model is
 // a block as tall as the room it takes there. A click on a block gives its details, and lets one load it, change its size or delete it.
+import { voiceWeights } from '../work.js';
 import { useEffect, useState } from 'react';
 import { loadModel, chooseModel, loadAllModels, forgetModel, measureMemory, refreshInventory, modelName, missingBytes, connectToRobot, refreshStored } from '../assistant.js';
 import { STT_MODELS, LLM_MODELS, TTS_ENGINES } from '../models.js';
@@ -135,7 +136,7 @@ function Member({ s, k }) {
   const m = s.models[k];
   const j = m.journey;
   const dev = s.env?.gpu ? 'webgpu' : 'wasm';
-  const weights = k === 'llm' ? s.team.weights ?? PUBLISHED_WEIGHTS[p.name] : k === 'stt' ? PUBLISHED_WEIGHTS[p.name] : p.voice ? (p.voice[1] * 1e6) / 4 : null;
+  const weights = k === 'llm' ? s.team.weights ?? PUBLISHED_WEIGHTS[p.name] : k === 'stt' ? PUBLISHED_WEIGHTS[p.name] : p.voice ? voiceWeights(p.voice[0]) : null;
   const choices = k === 'stt' ? STT_MODELS.map((x) => [x.id, `${x.label} · ≈ ${x.mb[dev]} Mo`])
     : k === 'llm' ? LLM_MODELS.filter((x) => /webllm-coder-(05|15)$/.test(x.id) || x.id === m.id).map((x) => [x.id, `${x.label.replace(' (writes code)', '')}${x.mb ? ` · ≈ ${x.mb[dev] ?? x.mb.webgpu} Mo` : ''}`])
       : (TTS_ENGINES.find((e) => e.id === m.engine)?.voices[s.lang] ?? []).map(([v, mb]) => [v, `${v} · ${mb} Mo`]);

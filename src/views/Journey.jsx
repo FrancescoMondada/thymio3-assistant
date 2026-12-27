@@ -1,9 +1,9 @@
 // Transparent mode, first picture: the analysis of the processing. The last attempts are stacked, newest first; a new one opens by itself,
-// and the one being looked at stays open: each can be read and replayed, whatever happens after it. What was not for the robot (noise, talk without the keyword) is left out unless asked for.
+// and the one being looked at stays open: each can be read and replayed, whatever happens after it. What was not for the robot (noise, talk without the keyword) is shown too, unless unticked.
 import { useEffect, useRef, useState } from 'react';
 import { trace, setStepMode, nextStep, clearHistory } from '../assistant.js';
 import { isAttempt } from '../trace.js';
-import { gflops } from '../work.js';
+import { perSecond } from '../work.js';
 import { Icon } from '../ui/common.jsx';
 import Attempt, { Chain } from './Attempt.jsx';
 import { scaleOf } from './Graph.jsx';
@@ -15,7 +15,7 @@ const EXAMPLE = [['ears', 'capture'], ['ears', 'cut'], ['reader', 'read'], ['nam
 export default function Journey({ s }) {
   const [kept, setKept] = useState(null);                     // the attempt the user opened or touched: it stays open whatever arrives
   const [closed, setClosed] = useState(null);                 // the newest one, when the user closed it
-  const [others, setOthers] = useState(false);
+  const [others, setOthers] = useState(true);              // the ignored segments are shown from the start
   const [enlarge, setEnlarge] = useState(false);
   const [, setClock] = useState(0);
   const all = trace.sentences.filter((x) => x.spans.length);
@@ -75,7 +75,7 @@ export default function Journey({ s }) {
         </>
       ) : (
         <>
-          <p className="legend">Longueur d’une ligne : le <b>temps</b>. Épaisseur : la <b>puissance de calcul</b> estimée (la plus forte ici : {scale.power > 1 ? gflops(scale.power) : '—'} ; 1 GFLOP = un milliard de calculs). Hachuré : transmission ou robot.</p>
+          <p className="legend">Longueur d’une ligne : le <b>temps</b>. Épaisseur : les <b>calculs par seconde</b>, estimés (au plus fort ici : {scale.power > 1 ? perSecond(scale.power) : '—'}). Un calcul = une addition ou une multiplication. Hachuré : transmission ou robot.</p>
           {shown.map((sentence) => (
             <Attempt key={sentence.id} s={s} sentence={sentence} item={items.get(sentence.id)} scale={scale} enlarge={enlarge}
               open={isOpen(sentence.id)} onToggle={() => toggle(sentence.id)} onTouch={() => setKept(sentence.id)} />

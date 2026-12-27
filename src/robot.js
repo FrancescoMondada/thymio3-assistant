@@ -6,6 +6,7 @@ import { playScript, isMine } from './stored.js';
 import scriptModeSource from './py/script_mode.py?raw';
 import { buildScript } from './pyscript.js';
 import { watchOutput } from './run-output.js';
+import { volts } from './battery.js';
 
 // Every script the robot loads is announced by a 0.23 s chime (firmware: Codec_PlayOnboardSound(TONE_TYPE_CODEEXECSUCESS), only when no other
 // sound plays); the command that starts the script calls Codec_Stop(), which cuts the chime AND any other sound. So a script must never be started
@@ -25,6 +26,23 @@ export async function connectRobot() { await thymio.requestAndConnect(); return 
 export const robotConnected = () => thymio.isConnected();
 export const robotName = () => thymio.getDeviceName();
 export const disconnectRobot = () => thymio.disconnect();
+
+// What the robot says about itself, for the top bar. Its firmware is asked for; its battery is only in the sensor stream, which is switched
+// on for one packet and off again at once (the uploads need a quiet link). What the robot does not answer is left empty.
+export async function readDetails({ timeoutMs = 1500 } = {}) {
+  let firmware = null, battery = null;
+  try { firmware = (await thymio.getFirmwareInfo())?.esp32_ver ?? null; } catch { /* left empty */ }
+  let hear;
+  const heard = new Promise((resolve) => { hear = (e) => resolve(e.detail?.batteryVoltage); setTimeout(resolve, timeoutMs); });
+  document.addEventListener('thymio-sensor-other-values', hear);
+  try { await thymio.startSecondarySensorStreaming(); battery = volts(await heard); }
+  catch { /* left empty */ }
+  finally {
+    document.removeEventListener('thymio-sensor-other-values', hear);
+    try { await thymio.stopSensorStreaming(); } catch { /* the link is gone */ }
+  }
+  return { firmware, battery };
+}
 
 // The API reports every change of the link (true = ready, false = lost) and then tries to reconnect by itself (5 tries, 3 s apart); after that it
 // asks for a manual reconnection. -> a function that stops listening.

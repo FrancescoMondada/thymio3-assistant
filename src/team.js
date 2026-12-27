@@ -24,7 +24,7 @@ export const COLOURS = { ears: '#8b5cf6', stt: '#2f6fed', llm: '#d6457f', tts: '
 export const NAMES = { ears: 'VAD', stt: 'STT', llm: 'LLM', tts: 'TTS', tools: 'outils de calcul', other: 'divers', robot: 'Robot' };
 
 // numbers of weights published by their makers (the Brain's own file is counted when it is on the disk)
-export const PUBLISHED_WEIGHTS = { 'whisper-tiny': 39e6, 'whisper-base': 74e6, 'whisper-small': 244e6, 'Qwen2.5-Coder-0.5B-Instruct': 494e6, 'Qwen2.5-Coder-1.5B-Instruct': 1.54e9 };
+export const PUBLISHED_WEIGHTS = { 'whisper-tiny': 37.8e6, 'whisper-base': 72.6e6, 'whisper-small': 242e6, 'Qwen2.5-Coder-0.5B-Instruct': 494e6, 'Qwen2.5-Coder-1.5B-Instruct': 1.54e9 };
 
 export const TEAM = {
   ears: {

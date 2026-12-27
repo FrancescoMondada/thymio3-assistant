@@ -1,7 +1,7 @@
-// Who computes, when, and how much: one lane per processor or link. The length of a line is its time, its thickness the computing power
-// (estimated, see work.js). Transmission and the robot do not compute for the models: their lines are hatched, all of the same thickness.
+// Who computes, when, and how much: one lane per processor or link. The length of a line is its time, its thickness the calculations per
+// second (estimated, see work.js). Transmission and the robot do not compute for the models: their lines are hatched, all of the same thickness.
 import { LANES, laneOf, opOf, stationOfSpan } from '../ops.js';
-import { partsOf, powerOf, gflops } from '../work.js';
+import { partsOf, powerOf, perSecond } from '../work.js';
 import { squeeze } from '../draw.js';
 import { seconds } from '../ui/common.jsx';
 
@@ -40,7 +40,7 @@ export default function Graph({ sentence, scale, current, onPick, compact = fals
               return (
                 <button type="button" key={`${span.id}-${i}`} className={`bar ${span.status} ${!lane.computes || unknown ? 'hatched' : ''} ${current?.id === span.id ? 'current' : ''}`}
                   style={{ left: `${x(part.from)}%`, width: `${width}%`, '--c': stationOfSpan(span).colour, '--thick': `${thick}px` }} onClick={() => onPick(span.id)}
-                  title={[`${opOf(span)[0]}${part.what ? ` (${part.what})` : ''}`, seconds(part.to - part.from), lane.computes && power != null ? gflops(power) : null].filter(Boolean).join(' · ')}
+                  title={[`${opOf(span)[0]}${part.what ? ` (${part.what})` : ''}`, seconds(part.to - part.from), lane.computes && power != null ? perSecond(power) : null].filter(Boolean).join(' · ')}
                   aria-label={opOf(span)[0]}>
                   <i />
                   {!compact && width > 3 && <span>{span.number}</span>}

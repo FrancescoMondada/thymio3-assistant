@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { nextStep } from '../assistant.js';
 import { opOf, placeName, stationOfSpan } from '../ops.js';
-import { keyOf, partsOf, totalOf, powerOf, gflop, gflops } from '../work.js';
+import { keyOf, partsOf, totalOf, powerOf, amount, rounded, byHand } from '../work.js';
 import { durationMs, workedMs } from '../trace.js';
 import { size } from '../team.js';
 import { Icon, seconds } from '../ui/common.jsx';
@@ -43,8 +43,8 @@ function preview(span) {
     case 'ears/cut': return '1 segment';
     case 'reader/read': return o.text ? `« ${o.text} »` : 'aucun texte';
     case 'name/check': return o.type === 'command' ? 'détecté' : o.type === 'name-only' ? 'seul' : 'absent';
-    case 'brain/write': return o.tokens > 0 ? `${o.tokens} tokens` : 'rien : une question';
-    case 'brain/answer': return o.tokens != null ? `${o.tokens} tokens` : 'écrite';
+    case 'brain/write': return o.tokens > 0 ? `${o.tokens} token${o.tokens > 1 ? 's' : ''}` : 'rien : une question';
+    case 'brain/answer': return o.tokens != null ? `${o.tokens} token${o.tokens > 1 ? 's' : ''}` : 'écrite';
     case 'checker/check': return !o.ok ? 'refusé' : o.empty ? 'pas de code' : 'autorisé ✓';
     case 'mouth/voice': return `${nf(o.seconds ?? 0)} s de son`;
     case 'mouth/mp3': return size(o.bytes);
@@ -89,7 +89,7 @@ export function Chain({ spans, lit = spans.length, current, onPick }) {
 function Table({ spans, current, onPick }) {
   return (
     <table className="optable">
-      <thead><tr><th>#</th><th>opération</th><th>où</th><th>durée</th><th>calculs</th><th>puissance</th></tr></thead>
+      <thead><tr><th>#</th><th>opération</th><th>où</th><th>durée</th><th>calculs</th><th>à la main</th><th>calculs par seconde</th></tr></thead>
       <tbody>
         {spans.map((span) => {
           const parts = span.status === 'done' ? partsOf(span) : [];
@@ -101,8 +101,9 @@ function Table({ spans, current, onPick }) {
               <td><button type="button">{opOf(span)[0]}</button></td>
               <td>{placeName(span)}</td>
               <td>{span.status === 'done' ? seconds(durationMs(span)) : '…'}</td>
-              <td>{calc > 0 ? gflop(calc) : '—'}</td>
-              <td>{power ? gflops(power) : '—'}</td>
+              <td>{calc > 0 ? rounded(calc) : '—'}</td>
+              <td>{calc > 0 ? byHand(calc) : '—'}</td>
+              <td>{power ? rounded(power) : '—'}</td>
             </tr>
           );
         })}
@@ -154,7 +155,7 @@ export default function Attempt({ s, sentence, item, open, onToggle, onTouch, sc
         <span className="when">{item ? new Date(item.at).toLocaleTimeString('fr-CH') : 'maintenant'}</span>
         <span className="quote">{sentence.label ? `« ${sentence.label} »` : 'traitement en cours…'}</span>
         <span className={`outcome ${tone}`}>{outcome}</span>
-        <span className="totals">{seconds(workedMs(sentence))}{total > 0 ? ` · ${gflop(total)}` : ''}</span>
+        <span className="totals">{seconds(workedMs(sentence))}{total > 0 ? ` · ${amount(total)}` : ''}</span>
       </button>
       {!open && <Graph sentence={sentence} scale={scale} compact enlarge={enlarge} now={now} onPick={(id) => { onToggle(); pick(id); }} />}
       {open && (
@@ -170,6 +171,7 @@ export default function Attempt({ s, sentence, item, open, onToggle, onTouch, sc
             )}
             {at >= 0 && <span className="muted small">étape {at + 1} sur {every.length}</span>}
           </div>
+          {finished && total > 0 && <p className="byhand">Pour cette phrase : environ <b>{amount(total)}</b>. Une personne qui ferait un calcul par seconde, sans jamais s’arrêter, y passerait <b>{byHand(total)}</b>.</p>}
           <Chain spans={every} lit={lit} current={current} onPick={pick} />
           {item?.result?.notes?.map((note) => <p key={note} className="muted small">{note}</p>)}
           <div ref={card}>{current && <Card s={s} span={current} spans={every} />}</div>

@@ -44,7 +44,7 @@ export const store = createStore({
   settings: { ...DEFAULT_EARS, afterNameMs: 3000 },     // afterNameMs: the longest pause allowed between "Thymio" alone and the order (0 = none)
   called: false,                    // "Thymio" was heard alone: the order may follow
   meter: { speech: 0, rms: 0, speaking: false },
-  robot: { supported: robot.robotSupported(), status: 'off', name: null, error: null, files: [], sounds: { status: 'unknown', text: '' } },
+  robot: { supported: robot.robotSupported(), status: 'off', name: null, firmware: null, battery: null, error: null, files: [], sounds: { status: 'unknown', text: '' } },
   phase: null,                      // what the assistant is doing now (the calm screen): reading, thinking, writing, checking, answering, voice, speaking, acting
   live: '',                         // what the Brain has written so far
   waiting: 0,
@@ -228,9 +228,10 @@ export async function connectToRobot() {
   setRobot({ status: 'connecting', error: null });
   try {
     const name = await robot.connectRobot();
+    const details = await robot.readDetails();                    // (before "on": nothing is sent to the robot while its sensors talk)
     unlisten?.();
     unlisten = robot.onRobotLink(({ up, manual, name: n }) => setRobot(up ? { status: 'on', name: n, error: null } : { status: 'lost', error: manual ? 'La liaison est perdue : connecte à nouveau.' : 'La liaison est perdue, la page essaie de la retrouver…' }));
-    setRobot({ status: 'on', name });
+    setRobot({ status: 'on', name, ...details });
     await refreshStored();
   } catch (e) {
     setRobot({ status: 'off', error: String(e?.message || e) });
@@ -240,7 +241,7 @@ export async function connectToRobot() {
 export async function disconnectFromRobot() {
   try { await robot.disconnectRobot(); } catch { /* already gone */ }
   unlisten?.(); unlisten = null;
-  setRobot({ status: 'off', name: null, files: [], sounds: { status: 'unknown', text: '' } });
+  setRobot({ status: 'off', name: null, firmware: null, battery: null, files: [], sounds: { status: 'unknown', text: '' } });
 }
 
 export const stopTheRobot = async () => { try { await robot.stopRobot(); } catch (e) { setRobot({ error: String(e?.message || e) }); } };

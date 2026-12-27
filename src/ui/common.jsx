@@ -27,6 +27,7 @@ const PATHS = {
   pause: <path d="M8 5v14M16 5v14" />,
   prev: <path d="M17 6l-8 6 8 6zM7 6v12" />,
   next: <path d="M7 6l8 6-8 6zM17 6v12" />,
+  qr: <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM20 14v2.5M17.5 17.5H20V20M14 20h2" />,
   sliders: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   keyboard: <path d="M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10" />,

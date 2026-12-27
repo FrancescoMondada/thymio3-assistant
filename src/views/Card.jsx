@@ -1,7 +1,7 @@
 // One operation of the chain: what it does, what it produced, and its figures.
 import { nextStep } from '../assistant.js';
 import { opOf, placeName, stationOfSpan } from '../ops.js';
-import { keyOf, weightsOf, partsOf, totalOf, powerOf, textTokens, gflop, gflops, VAD } from '../work.js';
+import { keyOf, weightsOf, partsOf, totalOf, powerOf, textTokens, rounded, byHand, whisperCalculations, VAD } from '../work.js';
 import { durationMs } from '../trace.js';
 import { PHRASES } from '../stored.js';
 import { size, count } from '../team.js';
@@ -22,14 +22,16 @@ export function figuresOf(span, spans) {
   const parts = partsOf(span);
   const calc = totalOf(parts);
   const realTime = (audio) => (took > 0 && audio > 0 ? [`× ${nf((audio * 1000) / took, 1)}`, 'vitesse par rapport à la durée du son'] : null);
+  const hand = calc > 0 && [byHand(calc), 'pour les faire à la main, un calcul par seconde'];
   const model = [
     weights && [count(weights), 'poids (nombres) du modèle'],
-    calc > 0 && [gflop(calc), 'calculs (estimation)'],
-    parts.length === 1 && powerOf(parts[0]) != null && [gflops(powerOf(parts[0])), 'puissance moyenne (estimation)'],
+    calc > 0 && [rounded(calc), 'calculs (estimation)'],
+    hand,
+    parts.length === 1 && powerOf(parts[0]) != null && [rounded(powerOf(parts[0])), 'calculs par seconde, en moyenne'],
   ];
   const NONE = ['aucun', 'réseau de neurones : calcul négligeable'];
   const NO_NETWORK = ['aucun', 'réseau de neurones : du traitement de signal'];
-  const signal = [calc > 0 && [gflop(calc), 'calculs (ordre de grandeur)'], calc > 0 && powerOf(parts[0]) != null && [gflops(powerOf(parts[0])), 'puissance moyenne (ordre de grandeur)']];
+  const signal = [calc > 0 && [rounded(calc), 'calculs (ordre de grandeur)'], hand, calc > 0 && powerOf(parts[0]) != null && [rounded(powerOf(parts[0])), 'calculs par seconde, en moyenne']];
   let list = [];
   switch (keyOf(span)) {
     case 'ears/capture': list = [
@@ -38,7 +40,9 @@ export function figuresOf(span, spans) {
     case 'ears/cut': list = [[`${nf(o.seconds ?? 0, 1)} s`, 'de son dans le segment'], [nf((o.seconds ?? 0) * VAD.framesPerSecond), 'fenêtres de 32 ms analysées'], ...model]; break;
     case 'reader/read': {
       const audio = span.inputs?.seconds ?? 0;
-      list = [[`${nf(audio, 1)} s`, 'de son, dans une fenêtre de 30 s'], [nf((o.text ?? '').length), 'caractères produits'], [`≈ ${textTokens(o.text)}`, 'tokens (estimation)'], realTime(audio), ...model];
+      const two = whisperCalculations(span.model, textTokens(o.text));
+      list = [[`${nf(audio, 1)} s`, 'de son, dans une fenêtre de 30 s'], [nf((o.text ?? '').length), 'caractères produits'], [`≈ ${textTokens(o.text)}`, 'tokens (estimation)'], realTime(audio),
+        two && [rounded(two.listening), 'calculs pour écouter : toujours 30 s'], two && [rounded(two.writing), 'calculs pour écrire le texte'], ...model];
       break;
     }
     case 'name/check': list = [[nf((span.inputs?.text ?? '').length), 'caractères comparés'], NONE]; break;
@@ -50,9 +54,10 @@ export function figuresOf(span, spans) {
         Number.isFinite(o.ttftMs) && [seconds(o.ttftMs), 'avant le premier token'],
         Number.isFinite(o.tokPerS) && [nf(o.tokPerS), 'tokens générés par seconde'],
         weights && [count(weights), 'poids (nombres) du modèle'],
-        calc > 0 && [gflop(calc), 'calculs (estimation)'],
-        read && powerOf(read) != null && [gflops(powerOf(read)), 'puissance pendant la lecture'],
-        write && powerOf(write) != null && [gflops(powerOf(write)), 'puissance pendant la génération'],
+        calc > 0 && [rounded(calc), 'calculs (estimation)'],
+        hand,
+        read && powerOf(read) != null && [rounded(powerOf(read)), 'calculs par seconde pendant la lecture'],
+        write && powerOf(write) != null && [rounded(powerOf(write)), 'calculs par seconde pendant la génération'],
         weights && Number.isFinite(o.tokPerS) && [`${size((weights * 4.5 * o.tokPerS) / 8)}/s`, 'de poids relus en mémoire en générant'],
       ];
       break;
@@ -91,7 +96,12 @@ function Produced({ s, span, spans }) {
       return wave && <Wave values={wave} className="big" />;
     }
     case 'reader/read':
-      return <div className="words">{o ? (o.text ? `« ${o.text} »` : <i>aucun mot reconnu</i>) : running(span) ? <span className="dots">…</span> : null}</div>;
+      return (
+        <>
+          <div className="words">{o ? (o.text ? `« ${o.text} »` : <i>aucun mot reconnu</i>) : running(span) ? <span className="dots">…</span> : null}</div>
+          {o && <p className="caption">Whisper écoute toujours 30 secondes : un segment plus court est complété par du silence. Un bruit de 2 secondes demande donc presque autant de calculs qu’une phrase de 10 secondes.</p>}
+        </>
+      );
     case 'name/check': {
       const text = span.inputs?.text ?? '';
       const heard = o?.heardName;

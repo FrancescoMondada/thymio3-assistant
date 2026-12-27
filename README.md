@@ -1,68 +1,108 @@
 # Thymio assistant
 
-Assistant vocal pour le Thymio 3 et, surtout, **outil pour comprendre comment un assistant vocal fonctionne** (enfants d'environ 10 ans).
-Deux modes prévus : **Assistant** (juste la fonction) et **Transparent** (chargement et mémoire des modules, opérations dans l'ordre, pas à pas).
-Tout est décrit dans [DEFINITION.md](DEFINITION.md) (en anglais).
+Assistant vocal pour le Thymio 3 et, surtout, **outil pour comprendre comment un assistant vocal fonctionne** (enfants d'environ 10 ans). Tout se passe dans le navigateur : les modèles sont téléchargés une fois, puis rien n'est envoyé à un serveur pour comprendre ou répondre.
+
+**En ligne : <https://francescomondada.github.io/thymio3-assistant/>**
+
+Deux modes :
+
+- **Assistant** : un bouton rond et la conversation, rien d'autre.
+- **Transparent** : la même chose, vue de l'intérieur (chaque opération, sa durée, ses calculs, les modèles et la mémoire).
+
+La définition de l'application (en anglais, avec les décisions prises) est dans [DEFINITION.md](DEFINITION.md).
+
+## Ce qu'il faut
+
+- Un ordinateur avec **Chrome** (WebGPU pour les modèles, Web Bluetooth pour le robot) et un microphone.
+- Au premier usage, environ **1,5 Go** à télécharger ; le navigateur les garde.
+- Un Thymio 3 (facultatif) : sans robot, les réponses sortent sur l'ordinateur et les ordres ne sont pas exécutés.
 
 ## La chaîne
 
-Une phrase qui commence par « Thymio » traverse : **Oreilles** (micro + détecteur Silero) → **Lecteur** (Whisper) → **Contrôle du nom** → **Cerveau** (Qwen2.5 Coder 1.5B écrit un programme Python) → **Vérificateur** (liste blanche) → ensuite :
-- **un ordre** : le robot dit « D'accord, je m'en occupe ! » (son rangé dans le robot) puis exécute le programme (un seul script, 30 s au plus, bouton central = stop) ;
-- **une question** (le Cerveau n'écrit aucun programme) : le Cerveau écrit une réponse courte → **Bouche** (Piper, MP3 16 kbit/s) → envoi Bluetooth → le robot la dit. Sans robot, la réponse sort du haut-parleur de l'ordinateur ;
-- **un refus** du Vérificateur : le robot dit « Je ne sais pas faire ça ».
-Pendant que le Cerveau travaille, le robot dit « Je réfléchis » (depuis sa propre mémoire). Une chose à la fois : une phrase qui arrive pendant un ordre n'est pas lue, la page l'affiche « occupé ». Le micro est coupé pendant que le robot ou l'ordinateur fait un son.
+On dit **une phrase qui commence par « Thymio »**. Elle passe par :
 
-Fichiers : `src/trace.js` (spans : station, nom, où, modèle, début, fin ; porte pour le pas à pas ; `run`, `begin`, `record`), `src/listen.js` (Oreilles), `src/engine.js` (une phrase → décision → chaîne ; règle « occupé »), `src/chain.js` (Cerveau → Vérificateur → Bouche → Corps, tout injecté donc testé sans modèle ni robot), `src/assistant.js` (modèles, robot, micro, page), `src/robot.js` (lien, sons rangés, réponse, programme ; repris du banc d'essai `thymio3-voice` où chaque appel a été essayé sur un vrai robot, sans son « mode voix » résident), `src/pyscript.js` + `src/py/script_mode.py` (vérificateur et programme du robot, copiés du banc d'essai), `src/chat.js`, `src/llm.js`, `src/tts.js`, `src/mp3.js`, `src/stored.js` (les 3 phrases rangées : think, ok, sorry), `src/wake.js`/`src/session.js` (contrôle du nom : une phrase, « Thymio » au début, pas de fenêtre d'attente).
-Pas encore : textes en anglais, allemand et italien, aide, arrêt par la voix.
+| Opération | Ce qui la fait |
+|---|---|
+| Capture du son | microphone, 16 kHz |
+| Découpage | détection de voix (VAD), Silero |
+| Transcription | Whisper small |
+| Mot-clé | la phrase commence-t-elle par « Thymio » ? |
+| Code | modèle de langage (LLM), Qwen2.5 Coder 1.5B : un petit programme Python |
+| Vérification | seules les instructions autorisées passent |
 
-## Lancer
+Ensuite :
 
-**En ligne : <https://francescomondada.github.io/thymio3-assistant/>** (republié à chaque envoi sur `main`, voir `.github/workflows/deploy.yml`). À cette adresse, le navigateur retélécharge les modèles (≈ 1,5 Go la première fois) ; GitHub Pages n'envoie pas les en-têtes d'isolation du serveur local, donc ce qui tourne en WebAssembly (dont la synthèse vocale) n'utilise qu'un seul cœur.
+- **un ordre** : le programme est envoyé au robot ; il dit « D'accord, je m'en occupe ! » et l'exécute (30 s au plus, bouton central = stop) ;
+- **une question** (le modèle n'écrit aucun programme) : le modèle écrit une réponse courte, Piper en fait une voix, compressée en MP3, envoyée par Bluetooth et jouée par le robot ;
+- **un refus** de la vérification : le robot dit « Je ne sais pas faire ça ».
 
-Sur son ordinateur :
+Pendant que le modèle écrit, le robot dit « Je réfléchis ». Ces trois phrases fixes sont préparées une fois et gardées dans le robot. Une chose à la fois : une phrase qui arrive pendant un ordre n'est pas lue (« occupé »). Le micro est coupé pendant que le robot ou l'ordinateur fait un son.
+
+Les modèles se changent dans les réglages (Whisper tiny / base / small, plusieurs modèles de langage, plusieurs voix), ainsi que la langue parlée (français, anglais, allemand, italien). **Les textes de l'interface sont en français seulement.**
+
+## Utiliser
+
+Le bouton rond charge les modèles, écoute, ou s'arrête. « Écrire » permet de taper la phrase au lieu de la dire. Les réglages sont dans le panneau qui s'ouvre en touchant l'icône de l'application, en haut à gauche (ou la touche `D`), comme dans les autres applications Thymio : langue parlée, apparence, lien vers l'application (code QR générique ou iOS · Bluefy), robot (phrases gardées, arrêt), modèles, écoute, essais, journal. En haut à droite : la connexion au robot ; une fois connecté, son nom, sa batterie (lue à la connexion) et la version de son micrologiciel, avec « Déconnecter ».
+
+**Une pause après « Thymio »** : si l'enfant dit « Thymio », s'arrête un instant, puis donne l'ordre, la détection de voix coupe le son en deux. Après « Thymio » seul, la phrase suivante qui commence dans les 3 s (réglable, 0 = jamais) est prise pour l'ordre. Une phrase complète est traitée dès qu'elle se termine, sans attente.
+
+**Couleurs du sol** : les programmes peuvent lire le capteur de couleur (`sees("red")` : rouge, orange, vert, bleu, violet, blanc, noir ; les deux verts comptent comme « vert »). Les seuils sont ceux du micrologiciel : un sol en bois peut être pris pour de l'orange. Les couleurs n'ont pas été vérifiées une à une sur le robot.
+
+**Questions sur ce que le robot perçoit** (« Es-tu au bord de la table ? », « Tu vois un obstacle ? ») : le modèle écrit un programme qui lit le capteur et choisit une phrase ; le robot l'exécute, puis la phrase est prononcée.
+
+**Questions sur le robot** : le petit modèle invente volontiers des chiffres. Les faits vrais sur Thymio sont donc écrits dans la consigne du modèle (`THYMIO_FACTS` dans `src/chat.js`, quatre langues). Ajouter un fait à cet endroit pour que le robot puisse le dire. Cela réduit les erreurs sans les supprimer.
+
+**Si le micro n'entend rien** : la page écoute l'entrée son choisie par l'ordinateur (réglages du système ou de Chrome), qui n'est pas forcément celle du casque. Elle affiche un message si le micro est refusé ou si aucun son n'arrive.
+
+## Le mode transparent
+
+- **Au démarrage** : un encadré « Comment démarrer » et un exemple de chaîne, tant qu'il n'y a pas de tentative.
+- **Les tentatives** sont empilées, la plus récente en haut (20 au plus, tant que la page est ouverte). Le bruit de la salle (segments sans « Thymio ») est affiché aussi (une case permet de le masquer) ; il est compté à part et ne chasse jamais une tentative.
+- **Une tentative dépliée** montre : le total des calculs, puis **une case par opération**, dans l'ordre, à lire de gauche à droite (« ∥ » : en même temps) ; la fiche de l'opération choisie (ce qu'elle produit, ses chiffres) ; le graphe et le tableau. « Rejouer » et les flèches la repassent.
+- **Le graphe** : une ligne par processeur ou liaison ; la longueur est le temps, l'épaisseur les calculs par seconde. « Grossir les lignes fines » rend visibles les petites.
+- **Pas à pas** : chaque opération attend « Suivant » (ou la barre d'espace).
+- **Modèles et mémoire** : Internet, disque, mémoire, robot ; chaque modèle est une boîte aussi haute que la place qu'il prend. On peut le charger, en changer, le supprimer du disque.
+
+## Les calculs : ce qui est mesuré, ce qui est estimé
+
+**Mesurés** : les durées, les tokens lus et écrits par le modèle de langage, les octets (MP3, Bluetooth), les fichiers du disque, la mémoire graphique réservée (`src/probe.js`), les blocs WebAssembly.
+
+**Estimés** (`src/work.js`) : le nombre de calculs. Un navigateur ne peut pas compter ce que fait la puce ; le nombre est déduit du plan publié de chaque réseau. **Un calcul = une multiplication ou une addition.** À l'écran : « 390 milliards de calculs », et le temps qu'il faudrait **à la main, un calcul par seconde sans s'arrêter** (ici 12 000 ans).
+
+| Opération | Comment c'est compté | Ordre de grandeur |
+|---|---|---|
+| Découpage (Silero) | couches comptées dans le fichier du réseau : 1,4 million par fenêtre de 32 ms | 43 millions par seconde de son |
+| Transcription (Whisper small) | 30 s d'écoute **quelle que soit la durée** (un segment court est complété par du silence), puis chaque token écrit | 390 milliards par segment, même pour un bruit |
+| Modèle de langage (Qwen 1.5B) | chaque token lu (poids sans la table des tokens) ou écrit (tous les poids), plus l'attention aux tokens précédents | 2,7 milliards par token lu ; 3 à 4 milliards par token écrit |
+| Voix (Piper) | couches comptées d'après le plan du réseau, qui travaille de plus en plus finement | 3 à 5 milliards par seconde de voix |
+| Capture, MP3 | traitement de signal, sans réseau : valeurs très approximatives | millions par seconde de son |
+
+Rien n'est compté pour le mot-clé et la vérification (presque rien), ni pour Bluetooth et le robot. La marge est large : la méthode de calcul de la puce (arrondis, raccourcis) n'est pas visible, et les tokens de Whisper sont devinés d'après la longueur du texte. Les tailles des modèles viennent de Hugging Face (vérifiées le 2026-12-27).
+
+Pas encore montré : le spectrogramme que lit Whisper, et les candidats à chaque token du modèle de langage. Pas encore fait : textes de l'interface en anglais, allemand et italien ; arrêt par la voix.
+
+## Lancer sur son ordinateur
 
 ```bash
 npm install
-npm run dev      # http://localhost:5183 (même port que thymio3-voice : les modèles déjà chargés par le navigateur sont partagés ; n'en lancer qu'un à la fois)
+npm run dev      # http://localhost:5183
 npm test
 ```
 
-**Une pause après « Thymio »** : si l'enfant dit « Thymio », fait une petite pause, puis donne l'ordre, la détection de voix coupe le son en deux. Après « Thymio » seul, la phrase suivante qui commence dans les 3 s (réglage « Pause permise après « Thymio » seul », 0 = jamais) est prise pour l'ordre. Aucune attente pour une phrase complète : elle est traitée dès qu'elle se termine.
+Le port est celui de `thymio3-voice` : les modèles déjà chargés par le navigateur sont partagés ; n'en lancer qu'un à la fois.
 
-**Couleurs du sol** : le capteur de couleur sous le robot est disponible dans les programmes par `sees("red")` (rouge, orange, vert, bleu, violet, blanc, noir ; les deux verts comptent comme « vert »). « Avance jusqu'à la feuille rouge », « Quand tu vois du bleu, allume-toi en bleu ». Les seuils sont ceux du micrologiciel : un sol en bois peut être pris pour de l'orange. Pas encore essayé sur un vrai robot.
+La version en ligne est republiée à chaque envoi sur `main` (`.github/workflows/deploy.yml`). À son adresse, le navigateur retélécharge les modèles, et comme GitHub Pages n'envoie pas les en-têtes d'isolation du serveur local, ce qui tourne en WebAssembly (dont la voix) n'utilise qu'un seul cœur.
 
-**Questions sur ce que le robot perçoit** : « Es-tu au bord de la table ? », « Tu vois un obstacle ? », « Quelle couleur vois-tu ? ». Le modèle écrit un programme qui lit le capteur et choisit une phrase (`say("...")`, `say_colour()`) ; le robot exécute le programme, puis la page prononce la phrase sur le robot. Le robot ne reçoit qu'un numéro par phrase. Une phrase dite dans une boucle `while` met fin à la boucle. Au premier essai sur le robot rien n'était dit : le firmware n'envoie un texte court qu'une seconde après la dernière ligne, et la page n'écoutait plus. Le programme termine maintenant par une ligne longue, envoyée tout de suite, et la page attend les retardataires. Essayé sur le robot après correction : les réponses sont bien prononcées.
+**Essayer sans micro** : `testdata/phrases-fr.wav` contient quatre phrases (voix de synthèse). Dans la console du navigateur : `await assistant.loadModel('stt')`, puis `assistant.feedAudio(await assistant.decodeTo16k(await (await fetch(...)).arrayBuffer()))`.
 
-**L'interface.** Les deux modes ont le même bouton rond : il charge les modèles, écoute, ou s'arrête ; « Écrire » permet de taper la phrase. Tous les réglages sont dans le panneau (icône en haut à droite, touche `D`) : langue parlée, apparence, robot, modèles, écoute, essais, journal. L'interface est en français (textes à corriger : `src/ops.js`, `src/team.js`, `src/views/`).
-- **Assistant** : le bouton et la conversation, rien d'autre.
-- **Transparent, au démarrage** : un encadré « Comment démarrer » (bouton, phrase à dire, où regarder) tant qu'il n'y a pas encore de tentative (`src/views/Start.jsx`).
-- **Transparent** : des noms techniques (microphone, VAD, STT, LLM, TTS…), avec le niveau sonore et la probabilité de parole en direct à côté du bouton.
-- **Transparent → Analyse du traitement** : les dernières tentatives sont empilées, la plus récente en haut (20 au plus, tant que la page est ouverte). Chacune se déplie : une case par opération, dans l'ordre où elles se font, à lire de gauche à droite (le même module revient à chaque fois qu'il travaille ; « ∥ » entre deux cases : en même temps), puis la fiche de l'opération (ce qu'elle produit et ses chiffres), le graphe et le tableau ; « Rejouer » et les flèches la repassent. Un nouvel ordre ou une nouvelle question s'ouvre tout seul (et la page défile jusqu'à lui s'il est hors de l'écran) ; la tentative que l'on est en train de regarder reste ouverte aussi. Les segments sans « Thymio » (bruit de la salle) sont comptés à part : masqués, et ils ne chassent jamais une tentative.
-- **Le graphe** : une ligne par processeur ou liaison ; la longueur est le temps, l'épaisseur la puissance de calcul. Les tentatives affichées ont la même échelle. « Grossir les lignes fines » rend visibles les petites puissances.
-- **Pas à pas** : chaque opération attend « Suivant » (ou la barre d'espace), le micro est coupé pendant ce temps.
-- **Transparent → Modèles et mémoire** : Internet, disque, mémoire, robot ; chaque modèle est une boîte aussi haute que la place qu'il prend. Toucher une boîte : rôle, chiffres, charger, changer de taille, supprimer du disque.
+## Les fichiers
 
-**Ce qui est mesuré et ce qui est estimé.** Mesurés : les durées, les tokens lus et générés par le LLM, les octets (MP3, Bluetooth), les fichiers du disque, la mémoire graphique (chaque réservation est comptée par la page, `src/probe.js`), une partie de la mémoire ordinaire (les blocs WebAssembly). **Estimés** (`src/work.js`) : les calculs, ≈ 2 × poids du modèle × nombre de passages, et donc la puissance (calculs / durée). Pour le STT, l'encodeur lit toujours 30 s de son et les tokens sont devinés d'après la longueur du texte ; pour le TTS, c'est un ordre de grandeur. Le mot-clé, la vérification du code et le MP3 n'ont pas de réseau de neurones ; rien n'est estimé pour Bluetooth et le robot.
+- **La chaîne** : `src/listen.js` (micro et détection de voix), `src/stt.js`, `src/engine.js` (une phrase → décision ; règle « occupé »), `src/wake.js` et `src/session.js` (mot-clé), `src/chain.js` (modèle de langage → vérification → voix → robot ; testé sans modèle ni robot), `src/llm.js`, `src/chat.js`, `src/pyscript.js` et `src/py/script_mode.py` (vérification et programme du robot), `src/tts.js`, `src/mp3.js`, `src/robot.js`, `src/stored.js` (les trois phrases gardées dans le robot), `src/assistant.js` (le tout).
+- **L'interface** : `src/App.jsx`, `src/ui/`, `src/views/` (`Journey` : la pile ; `Attempt` : une tentative ; `Card` : une opération ; `Graph`, `Memory`, `Settings`, `Start`, `Assistant`), `src/ops.js` (noms et explications des opérations), `src/team.js` (textes des modèles).
+- **Les mesures** : `src/trace.js` (ce qui est enregistré), `src/work.js` (estimations), `src/probe.js`, `src/inventory.js`, `src/stepper.js`, `src/draw.js`.
 
-Pas encore montré : le spectrogramme que lit Whisper, et les candidats à chaque token du LLM.
+## État des essais
 
-Fichiers de l'interface : `src/App.jsx` (barre du haut, les deux modes), `src/ui/Talk.jsx` (le bouton et les signaux), `src/views/Assistant.jsx`, `Journey.jsx` (la pile), `Attempt.jsx`, `Card.jsx`, `Graph.jsx`, `Memory.jsx`, `Settings.jsx`, `src/ops.js` (blocs et opérations), `src/work.js` (estimations), `src/trace.js` (ce qui est enregistré et gardé), `src/stepper.js` (pas à pas), `src/draw.js` (onde et axe du temps).
-
-Essayé le 2026-12-22 dans le navigateur de Claude avec des **doublures** à la place des trois modèles (vrai détecteur de voix sur un son de synthèse joué comme un micro : pile, bruit ignoré, rejouer, pas à pas, question et programme, mémoire, largeur de téléphone) : **pas encore avec les vrais modèles, le micro ni le robot** depuis cette refonte.
-
-**Si le micro n'entend rien** : la page écoute l'entrée son choisie par l'ordinateur (réglages son du système ou de Chrome), qui n'est pas forcément celle du casque. Elle affiche un message si le micro est refusé ou si aucun son n'arrive. Un casque réglé à 8000 Hz comme sortie ne la bloque plus.
-
-**Questions sur le robot** : le petit modèle invente volontiers des chiffres. Les faits vrais sur Thymio (capteurs, roues, lumières…) sont donc écrits dans la consigne donnée au modèle pour ses réponses : `THYMIO_FACTS` dans `src/chat.js`, dans les quatre langues. Ajouter un fait à cet endroit pour que le robot puisse le dire. Cela réduit les erreurs sans les supprimer.
-
-`testdata/phrases-fr.wav` : quatre phrases (voix de synthèse) pour essayer sans micro : « Thymio, avance de dix centimètres » · une phrase sans le nom · « Thymio. » seul · « Salut Thymio, comment tu t'appelles ? ».
-Dans la console du navigateur : `await assistant.loadModel('stt')`, puis `assistant.feedAudio(await assistant.decodeTo16k(await (await fetch(...)).arrayBuffer()))`.
-
-## Ce qui a été vérifié
-
-**Étape 1** (2026-12-21, panneau du navigateur, Whisper base, voix de synthèse) : 4 phrases sur 4 découpées et lues ; « Salut Thymio » écrit « Salutimeo » (règle ajoutée) ; l'utilisateur a essayé avec son vrai micro : « ça marche ».
-
-**Étape 2** (2026-12-21, panneau du navigateur, Whisper base + Coder 1.5B + Piper siwis-low, **sans robot**) :
-- phrases tapées : « avance de dix centimètres » → `forward(10)` en 1,5 s ; « comment tu t'appelles ? » → « Je suis Thymio. » ;
-- enregistrement joué en temps réel : lecture 0,5 s, programme 1,2 s, réponse 0,5 s, voix 1,6 s, MP3 10 ms, son sur l'ordinateur ; ordre non exécuté (pas de robot), indiqué ;
-- 111 tests (dont `tests/chain.test.js` et `tests/engine.test.js` avec de faux services : ordre des opérations, son « je réfléchis » en même temps que le Cerveau, micro coupé et rendu, refus, programme qui ne finit pas, erreur du Cerveau, règle « occupé »).
-- **Pas encore essayé** : tout ce qui touche le **vrai robot** (connexion, ranger les 3 phrases, « je réfléchis », ordre exécuté, réponse envoyée et jouée, micro coupé pendant les sons) ; la voix d'un enfant ; Whisper small ou le Cerveau dans une vraie salle.
+- **Avec le robot** : la chaîne (parole, ordre exécuté, question et réponse parlée) a été essayée par l'auteur sur un vrai Thymio 3, avec son micro. Les deux modes de l'interface actuelle ont aussi été essayés, puis retouchés d'après ses remarques.
+- **Depuis les dernières retouches** (une case par opération, nouvelles unités de calcul) : vérifié dans le navigateur avec des phrases simulées et les 170 tests, pas encore avec le micro et le robot.
+- **Pas encore essayé** : la voix d'un enfant, une salle de classe bruyante, les modèles et le robot à partir de l'adresse en ligne.

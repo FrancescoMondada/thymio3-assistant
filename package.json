@@ -17,6 +17,7 @@
     "@mintplex-labs/piper-tts-web": "^1.0.5",
     "@mlc-ai/web-llm": "^0.2.89",
     "@ricky0123/vad-web": "latest",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "thymio3-ts-api": "github:Mobsya/thymio3-ts-api#main",
