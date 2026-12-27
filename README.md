@@ -18,7 +18,9 @@ Une leçon prête à projeter, qui ouvre un assistant vocal pièce par pièce (1
 - [les diapositives à projeter (PDF)](docs/diapositives-enseignants.pdf) ;
 - [les mêmes avec les notes pour l'enseignant (PDF, A4)](docs/diapositives-enseignants-notes.pdf).
 
-Sources dans `docs/slides/` ; `npm run docs:slides` refait les PDF (avec Chrome). La leçon n'a pas encore été donnée en classe.
+La leçon n'a pas encore été donnée en classe.
+
+Sources dans `docs/slides/` ; `npm run docs:slides` refait les PDF (avec Chrome).
 
 ## Ce qu'il faut
 
@@ -51,7 +53,7 @@ Les modèles se changent dans les réglages (Whisper tiny / base / small, plusie
 
 ## Utiliser
 
-Le bouton rond charge les modèles, écoute, ou s'arrête. « Écrire » permet de taper la phrase au lieu de la dire. Les réglages sont dans le panneau qui s'ouvre en touchant l'icône de l'application, en haut à gauche (ou la touche `D`), comme dans les autres applications Thymio : langue parlée, apparence, lien vers l'application (code QR générique ou iOS · Bluefy), robot (phrases gardées, arrêt), modèles, écoute, essais, journal. En haut à droite : la connexion au robot ; une fois connecté, son nom, sa batterie (lue à la connexion) et la version de son micrologiciel, avec « Déconnecter ».
+Le bouton rond charge les modèles, écoute, ou s'arrête. « Écrire » permet de taper la phrase au lieu de la dire. Les réglages sont dans le panneau qui s'ouvre en touchant l'icône de l'application, en haut à gauche (ou la touche `D`), comme dans les autres applications Thymio : langue parlée, apparence, montrer le programme (mode Assistant), lien vers l'application (code QR générique ou iOS · Bluefy), robot (phrases gardées, arrêt), modèles, écoute, essais, journal. En haut à droite : la connexion au robot ; une fois connecté, son nom, sa batterie (lue à la connexion) et la version de son micrologiciel, avec « Déconnecter ».
 
 **Une pause après « Thymio »** : si l'enfant dit « Thymio », s'arrête un instant, puis donne l'ordre, la détection de voix coupe le son en deux. Après « Thymio » seul, la phrase suivante qui commence dans les 3 s (réglable, 0 = jamais) est prise pour l'ordre. Une phrase complète est traitée dès qu'elle se termine, sans attente.
 
@@ -107,12 +109,14 @@ La version en ligne est republiée à chaque envoi sur `main` (`.github/workflow
 
 ## Les fichiers
 
-- **La chaîne** : `src/listen.js` (micro et détection de voix), `src/stt.js`, `src/engine.js` (une phrase → décision ; règle « occupé »), `src/wake.js` et `src/session.js` (mot-clé), `src/chain.js` (modèle de langage → vérification → voix → robot ; testé sans modèle ni robot), `src/llm.js`, `src/chat.js`, `src/pyscript.js` et `src/py/script_mode.py` (vérification et programme du robot), `src/tts.js`, `src/mp3.js`, `src/robot.js`, `src/stored.js` (les trois phrases gardées dans le robot), `src/assistant.js` (le tout).
-- **L'interface** : `src/App.jsx`, `src/ui/`, `src/views/` (`Journey` : la pile ; `Attempt` : une tentative ; `Card` : une opération ; `Graph`, `Memory`, `Settings`, `Start`, `Assistant`), `src/ops.js` (noms et explications des opérations), `src/team.js` (textes des modèles).
-- **Les mesures** : `src/trace.js` (ce qui est enregistré), `src/work.js` (estimations), `src/probe.js`, `src/inventory.js`, `src/stepper.js`, `src/draw.js`.
+- **La chaîne** : `src/listen.js` (micro et détection de voix), `src/stt.js`, `src/engine.js` (une phrase → décision ; règle « occupé »), `src/wake.js` et `src/session.js` (mot-clé), `src/chain.js` (modèle de langage → vérification → voix → robot ; testé sans modèle ni robot), `src/llm.js`, `src/chat.js`, `src/pyscript.js` et `src/py/script_mode.py` (vérification et programme du robot), `src/tts.js`, `src/mp3.js`, `src/robot.js`, `src/stored.js` (les trois phrases gardées dans le robot), `src/battery.js`, `src/assistant.js` (le tout).
+- **L'interface** : `src/App.jsx`, `src/ui/`, `src/views/` (`Journey` : la pile ; `Attempt` : une tentative ; `Card` : une opération ; `Graph`, `Counter` : le compteur ; `Memory`, `Settings`, `Start`, `Assistant`), `src/share.js` et `src/qr.js` (code QR de l'application), `src/ops.js` (noms et explications des opérations), `src/team.js` (textes des modèles).
+- **Les mesures** : `src/trace.js` (ce qui est enregistré), `src/work.js` (estimations), `src/counter.js` (compteur de calculs), `src/probe.js`, `src/inventory.js`, `src/stepper.js`, `src/draw.js`.
+- **Pour les enseignants** : `docs/slides/` (diapositives), `scripts/slides.mjs` (PDF).
 
 ## État des essais
 
-- **Avec le robot** : la chaîne (parole, ordre exécuté, question et réponse parlée) a été essayée par l'auteur sur un vrai Thymio 3, avec son micro. Les deux modes de l'interface actuelle ont aussi été essayés, puis retouchés d'après ses remarques.
-- **Depuis les dernières retouches** (une case par opération, nouvelles unités de calcul) : vérifié dans le navigateur avec des phrases simulées et les 170 tests, pas encore avec le micro et le robot.
-- **Pas encore essayé** : la voix d'un enfant, une salle de classe bruyante, les modèles et le robot à partir de l'adresse en ligne.
+- **Avec le robot** : la chaîne (parole, ordre exécuté, question et réponse parlée) a été essayée par l'auteur sur un vrai Thymio 3, avec son micro. Les deux modes de l'interface ont aussi été essayés, puis retouchés d'après ses remarques, dont les nouveaux affichages des calculs et une première version du compteur (avec son micro).
+- **Pas encore confirmé sur le robot** : la batterie affichée à la connexion, et la nouvelle phrase « D'accord, j'exécute ton ordre ! » (les trois phrases sont à réenregistrer sur le robot).
+- **Vérifié seulement sur l'ordinateur** : les dernières retouches, dans le navigateur avec des phrases simulées et par les 177 tests.
+- **Pas encore essayé** : la voix d'un enfant, une salle de classe bruyante, les codes QR lus par un second appareil.
