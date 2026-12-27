@@ -15,12 +15,11 @@ La définition de l'application (en anglais, avec les décisions prises) est dan
 
 Une leçon prête à projeter, qui ouvre un assistant vocal pièce par pièce (18 diapositives, en français) :
 
-- [les diapositives à projeter (PDF)](docs/diapositives-enseignants.pdf) ;
-- [les mêmes avec les notes pour l'enseignant (PDF, A4)](docs/diapositives-enseignants-notes.pdf).
+- [les diapositives en PowerPoint](docs/diapositives-enseignants.pptx), modifiables (PowerPoint, Keynote, LibreOffice, Google Slides), avec les notes pour l'enseignant.
 
 La leçon n'a pas encore été donnée en classe.
 
-Sources dans `docs/slides/` ; `npm run docs:slides` refait les PDF (avec Chrome).
+Sources dans `docs/slides/` ; `npm run docs:slides` refait le fichier PowerPoint (avec Chrome).
 
 ## Ce qu'il faut
 
@@ -112,7 +111,7 @@ La version en ligne est republiée à chaque envoi sur `main` (`.github/workflow
 - **La chaîne** : `src/listen.js` (micro et détection de voix), `src/stt.js`, `src/engine.js` (une phrase → décision ; règle « occupé »), `src/wake.js` et `src/session.js` (mot-clé), `src/chain.js` (modèle de langage → vérification → voix → robot ; testé sans modèle ni robot), `src/llm.js`, `src/chat.js`, `src/pyscript.js` et `src/py/script_mode.py` (vérification et programme du robot), `src/tts.js`, `src/mp3.js`, `src/robot.js`, `src/stored.js` (les trois phrases gardées dans le robot), `src/battery.js`, `src/assistant.js` (le tout).
 - **L'interface** : `src/App.jsx`, `src/ui/`, `src/views/` (`Journey` : la pile ; `Attempt` : une tentative ; `Card` : une opération ; `Graph`, `Counter` : le compteur ; `Memory`, `Settings`, `Start`, `Assistant`), `src/share.js` et `src/qr.js` (code QR de l'application), `src/ops.js` (noms et explications des opérations), `src/team.js` (textes des modèles).
 - **Les mesures** : `src/trace.js` (ce qui est enregistré), `src/work.js` (estimations), `src/counter.js` (compteur de calculs), `src/probe.js`, `src/inventory.js`, `src/stepper.js`, `src/draw.js`.
-- **Pour les enseignants** : `docs/slides/` (diapositives), `scripts/slides.mjs` (PDF).
+- **Pour les enseignants** : `docs/slides/` (diapositives), `scripts/slides.mjs` et `scripts/pptx.mjs` (le fichier PowerPoint).
 
 ## État des essais
 
