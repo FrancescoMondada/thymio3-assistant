@@ -102,8 +102,11 @@ body, body * { font-family: Arial !important }`;                                
       let file = join(source, src);
       if (extname(src) === '.svg') {
         const shot = join(work, `${basename(src, '.svg')}.png`), holder = join(work, 'picture.html');
-        writeFileSync(holder, `<!doctype html><body style="margin:0"><img src="${pathToFileURL(file).href}" style="width:820px;height:820px;display:block">`);
-        run(['--window-size=820,820', `--screenshot=${shot}`], holder);
+        // (drawn in its own shape, 1000 pixels on the long side, with nothing behind it)
+        const [, , vw, vh] = readFileSync(file, 'utf8').match(/viewBox="([^"]+)"/)[1].split(/[ ,]+/).map(Number);
+        const [w, h] = [vw, vh].map((v) => Math.round((1000 * v) / Math.max(vw, vh)));
+        writeFileSync(holder, `<!doctype html><body style="margin:0"><img src="${pathToFileURL(file).href}" style="width:${w}px;height:${h}px;display:block">`);
+        run([`--window-size=${w},${h}`, '--default-background-color=00000000', `--screenshot=${shot}`], holder);
         file = shot;
       }
       images.set(src, { name: basename(file), data: readFileSync(file) });

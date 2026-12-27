@@ -93,6 +93,12 @@ main.assistant { max-width: 640px; margin: 0 auto; padding: 34px 16px 60px; disp
 .bubble small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
 .bubble pre { margin: 8px 0 0; font: 12.5px/1.45 var(--mono); background: var(--surface-2); border-radius: 10px; padding: 8px 10px; white-space: pre-wrap; }
 .aside { align-self: center; color: var(--muted); font-size: 13px; }
+.no-robot { display: flex; gap: 14px; align-items: flex-start; border: 2px solid var(--bad); border-radius: 16px; padding: 14px 18px; background: color-mix(in srgb, var(--bad) 11%, var(--surface)); }
+.no-robot > .icon { color: var(--bad); }
+.no-robot b { display: block; color: var(--bad); font-size: 21px; line-height: 1.3; }
+.no-robot p { font-size: 16px; margin-top: 2px; }
+.no-robot p.small { font-size: 12.5px; color: var(--muted); }
+.no-robot .btn { margin-top: 10px; }
 .notice { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; background: var(--surface); border: 1px solid var(--warn); border-radius: 14px; padding: 10px 14px; text-align: center; }
 .hint-line { display: flex; gap: 7px; justify-content: center; align-items: center; color: var(--muted); font-size: 12.5px; text-align: center; }
 @keyframes blink { 50% { opacity: .45; } }

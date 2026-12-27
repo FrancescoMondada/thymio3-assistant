@@ -22,6 +22,7 @@ const PATHS = {
   chip: <path d="M7 7h10v10H7zM10 3v4m4-4v4m-4 10v4m4-4v4M3 10h4m-4 4h4m10-4h4m-4 4h4" />,
   page: <path d="M4 5h16v11H4zM2 20h20" />,
   // controls
+  warning: <path d="M12 4l9 16H3zM12 10v4M12 17h.01" />,
   stop: <path d="M7 7h10v10H7z" fill="currentColor" />,
   play: <path d="M8 5l11 7-11 7z" fill="currentColor" />,
   pause: <path d="M8 5v14M16 5v14" />,

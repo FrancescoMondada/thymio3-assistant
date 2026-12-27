@@ -7,6 +7,8 @@ import { keyOf, partsOf, totalOf, powerOf, amount, rounded, avoidingTime } from 
 import { durationMs, workedMs } from '../trace.js';
 import { size } from '../team.js';
 import { Icon, seconds } from '../ui/common.jsx';
+import NoRobot, { notRun } from '../ui/NoRobot.jsx';
+import { NO_ROBOT } from '../chain.js';
 import Card from './Card.jsx';
 import Graph from './Graph.jsx';
 
@@ -28,6 +30,7 @@ export function outcomeOf(sentence, item) {
   if (type === 'name-only') return ['off', 'mot-clé seul'];
   if (type === 'error' || item?.error) return ['bad', 'erreur'];
   const kind = item?.result?.kind;
+  if (notRun(item)) return ['bad', 'non exécuté : pas de robot'];
   if (kind === 'program') return ['good', 'programme'];
   if (kind === 'answer') return ['good', 'réponse'];
   if (kind === 'refused') return ['bad', 'refusé'];
@@ -160,6 +163,7 @@ export default function Attempt({ s, sentence, item, open, onToggle, onTouch, sc
       {!open && <Graph sentence={sentence} scale={scale} compact enlarge={enlarge} now={now} onPick={(id) => { onToggle(); pick(id); }} />}
       {open && (
         <div className="attempt-body">
+          {notRun(item) && <NoRobot robot={s.robot} />}
           <div className="replay" role="group" aria-label="Revoir cette tentative">
             {s.step.pending?.sentence === sentence.id && <button type="button" className="btn primary" onClick={() => { setCursor(null); nextStep(); }}><Icon name="play" size={16} />Suivant</button>}
             {finished && (
@@ -173,7 +177,7 @@ export default function Attempt({ s, sentence, item, open, onToggle, onTouch, sc
           </div>
           {finished && total > 0 && <p className="byhand">Pour cette phrase : environ <b>{amount(total)}</b>. Un Thymio qui évite les obstacles en fait 400 par seconde : il devrait les éviter pendant <b>{avoidingTime(total)}</b> pour en faire autant.</p>}
           <Chain spans={every} lit={lit} current={current} onPick={pick} />
-          {item?.result?.notes?.map((note) => <p key={note} className="muted small">{note}</p>)}
+          {item?.result?.notes?.filter((note) => note !== NO_ROBOT).map((note) => <p key={note} className="muted small">{note}</p>)}
           <div ref={card}>{current && <Card s={s} span={current} spans={every} />}</div>
           <Graph sentence={sentence} scale={scale} current={current} onPick={pick} enlarge={enlarge} now={now} />
           <Table spans={every} current={current} onPick={pick} />
