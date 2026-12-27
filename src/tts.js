@@ -18,6 +18,7 @@ const PIPER_WASM_PATHS = {
 // The library hands every phoneme id to the network: remove the ones the current voice does not know (see piper-ids.js).
 // The library keeps its session private, so the filter sits on onnxruntime's run(); it only touches Piper's own inputs.
 let piperKnown = null;
+let piperNet = null;                 // the network that has just run, to free it when the voice changes
 async function patchPiperRun() {
   const ort = await import('onnxruntime-web/wasm');
   const proto = ort.InferenceSession.prototype;
@@ -25,6 +26,7 @@ async function patchPiperRun() {
   const run = proto.run;
   proto.run = function (feeds, ...rest) {
     if (piperKnown && feeds?.input && feeds.input_lengths && feeds.scales) {
+      piperNet = this;
       const kept = keepKnown(feeds.input.data, piperKnown);
       feeds = {
         ...feeds,
@@ -43,6 +45,9 @@ export async function loadTts({ engine, voice, device, onProgress }) {
     const piper = await import('@mintplex-labs/piper-tts-web');
     const config = await (await fetch(`${piper.HF_BASE}/${piper.PATH_MAP[voice]}.json`)).json();
     await patchPiperRun();
+    // The library keeps ONE session for the whole page and gives it back, with the first voice's network and reading rules, whatever voice
+    // is asked next (German was then read by the French voice). Forget it, so that this voice is really loaded.
+    piper.TtsSession._instance = null;
     const session = await piper.TtsSession.create({
       voiceId: voice,
       wasmPaths: PIPER_WASM_PATHS,
@@ -63,7 +68,9 @@ export async function runTts(handle, text) {
   let pcm, rate;
   if (handle.kind === 'piper') {
     piperKnown = handle.known;
-    const wav = await handle.session.predict(text);
+    handle.busy = handle.session.predict(text);
+    const wav = await handle.busy;
+    handle.net = piperNet;
     ({ pcm, rate } = parseWav(await wav.arrayBuffer()));
   } else {
     const out = await handle.tts(text);
@@ -74,5 +81,6 @@ export async function runTts(handle, text) {
 }
 
 export async function disposeTts(handle) {
-  try { await handle?.tts?.dispose?.(); } catch { /* already gone */ }
+  try { await handle?.busy; } catch { /* its own caller was told */ }
+  try { await handle?.tts?.dispose?.(); await handle?.net?.release?.(); } catch { /* already gone */ }
 }

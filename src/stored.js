@@ -20,7 +20,10 @@ const mark = (text) => {
   for (let i = 0; i < 4; i++) { letters += String.fromCharCode(97 + (h % 26)); h = Math.floor(h / 26); }
   return letters;
 };
-export const storedName = (key, lang = 'fr') => `vc_${key}${mark(PHRASES[lang][key])}.mp3`;
+// TAKE changes when sentences already recorded must be made again, although their words are the same. 2: until then a change of language
+// kept the first voice, so a robot may hold, for example, German sentences read by the French voice.
+const TAKE = 2;
+export const storedName = (key, lang = 'fr') => `vc_${key}${mark(`${TAKE} ${PHRASES[lang][key]}`)}.mp3`;
 // one of the three phrases, whatever its wording
 export const isPhrase = (name) => /^vc_(think|ok|sorry)[a-z]*\.mp3$/.test(name);
 export const isMine = (name) => /^vc_[a-z]+\.mp3$/.test(name);
