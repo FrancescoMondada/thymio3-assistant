@@ -13,7 +13,7 @@ La définition de l'application (en anglais, avec les décisions prises) est dan
 
 ## Pour les enseignants
 
-Une leçon prête à projeter, qui ouvre un assistant vocal pièce par pièce (16 diapositives, en français) :
+Une leçon prête à projeter, qui ouvre un assistant vocal pièce par pièce (18 diapositives, en français) :
 
 - [les diapositives à projeter (PDF)](docs/diapositives-enseignants.pdf) ;
 - [les mêmes avec les notes pour l'enseignant (PDF, A4)](docs/diapositives-enseignants-notes.pdf).
