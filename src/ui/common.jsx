@@ -1,6 +1,7 @@
 // Small pieces shared by the screens: icons, the store, the sound outline.
 import { useSyncExternalStore } from 'react';
 import { store } from '../assistant.js';
+import { num } from '../i18n.js';
 
 export const useStore = () => useSyncExternalStore(store.subscribe, store.get);
 
@@ -49,4 +50,7 @@ export function Wave({ values, className = '' }) {
   );
 }
 
-export const seconds = (ms) => (ms == null ? '' : ms < 10 ? '< 0,01 s' : `${(ms / 1000).toLocaleString('fr-CH', { maximumFractionDigits: ms < 100 ? 2 : 1, minimumFractionDigits: ms < 100 ? 2 : 1 }).replace('.', ',')} s`);
+export const seconds = (ms) => (ms == null ? '' : ms < 10 ? `< ${num(0.01, { digits: 2 })} s` : `${num(ms / 1000, { digits: ms < 100 ? 2 : 1, min: ms < 100 ? 2 : 1 })} s`);
+
+// **bold** in a translated sentence
+export const rich = (text) => text.split('**').map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));

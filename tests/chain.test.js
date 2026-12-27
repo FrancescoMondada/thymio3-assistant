@@ -1,7 +1,9 @@
+import { storedName } from '../src/stored.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTrace, ordered } from '../src/trace.js';
 import { handleCommand, programFor } from '../src/chain.js';
+import { now as said } from '../src/i18n.js';
 
 const { fakeServices, sleep } = await import('./fakes.js');
 
@@ -20,9 +22,9 @@ test('an order: the thinking sound starts at once, the program is checked, the r
   assert.equal(r.kind, 'program');
   assert.equal(r.code.trim(), 'forward(10)');
   assert.equal(t.calls[0], 'mute');
-  assert.equal(t.calls[1], 'say vc_think.mp3');                        // before the Brain has finished
-  assert.ok(t.calls.indexOf('llm script') > t.calls.indexOf('say vc_think.mp3'));
-  assert.ok(t.calls.indexOf('script vc_ok.mp3') > t.calls.indexOf('said vc_think.mp3'), 'one script at a time: the thinking sound is over first');
+  assert.equal(t.calls[1], `say ${storedName('think')}`);                        // before the Brain has finished
+  assert.ok(t.calls.indexOf('llm script') > t.calls.indexOf(`say ${storedName('think')}`));
+  assert.ok(t.calls.indexOf(`script ${storedName('ok')}`) > t.calls.indexOf(`said ${storedName('think')}`), 'one script at a time: the thinking sound is over first');
   assert.equal(t.calls.at(-1), 'unmute');
   assert.equal(t.calls.filter((c) => c === 'mute').length, t.calls.filter((c) => c === 'unmute').length, 'every mute is undone');
   assert.deepEqual(t.names(), ['body/say-thinking', 'brain/write', 'checker/check', 'body/upload', 'body/run']);
@@ -44,8 +46,8 @@ test('a question: the Brain writes nothing, then answers; voice, MP3, sending an
   assert.equal(r.kind, 'answer');
   assert.equal(r.say, 'Je suis Thymio.');
   assert.deepEqual(t.names(), ['body/say-thinking', 'brain/write', 'checker/check', 'brain/answer', 'mouth/voice', 'mouth/mp3', 'body/send', 'body/play']);
-  assert.ok(t.calls.indexOf('play') > t.calls.indexOf('said vc_think.mp3'), 'the answer waits for the thinking sound');
-  assert.ok(t.calls.indexOf('script vc_ok.mp3') === -1, 'no program is run');
+  assert.ok(t.calls.indexOf('play') > t.calls.indexOf(`said ${storedName('think')}`), 'the answer waits for the thinking sound');
+  assert.ok(t.calls.indexOf(`script ${storedName('ok')}`) === -1, 'no program is run');
   assert.equal(t.calls.at(-1), 'unmute');
   const mp3 = t.s.data.spans.find((x) => x.name === 'mp3');
   assert.ok(mp3.outputs.bytes > 500 && mp3.outputs.firmwareOk);
@@ -66,7 +68,7 @@ test('a program the Checker refuses is not run; the robot says it cannot', async
   assert.equal(r.kind, 'refused');
   assert.ok(r.problems.length > 0);
   assert.equal(t.calls.some((c) => c.startsWith('script')), false);
-  assert.ok(t.calls.indexOf('say vc_sorry.mp3') > t.calls.indexOf('said vc_think.mp3'));
+  assert.ok(t.calls.indexOf(`say ${storedName('sorry')}`) > t.calls.indexOf(`said ${storedName('think')}`));
   assert.deepEqual(t.names(), ['body/say-thinking', 'brain/write', 'checker/check', 'body/say-sorry']);
 });
 
@@ -79,7 +81,7 @@ test('without a robot: the answer plays on the computer, an order is only shown'
   const o = setup({ robot: false });
   const r = await o.run();
   assert.equal(r.kind, 'program');
-  assert.match(r.notes[0], /Aucun robot/);
+  assert.match(said(r.notes[0]), /Aucun robot/);
 });
 
 test('without the stored sounds the order still runs, just without the spoken parts', async () => {
@@ -94,7 +96,7 @@ test('a failing thinking sound never stops the order, and is reported', async ()
   const t = setup({ thinkFails: true });
   const r = await t.run();
   assert.equal(r.kind, 'program');
-  assert.match(r.notes[0], /n’a pas pu jouer son son/);
+  assert.match(said(r.notes[0]), /n’a pas pu jouer son son/);
   assert.equal(t.s.data.spans.find((x) => x.name === 'say-thinking').status, 'error');
   assert.equal(t.calls.at(-1), 'unmute');
 });
@@ -103,10 +105,10 @@ test('a program that does not end is stopped; a Traceback is reported', async ()
   const a = setup({ scriptResult: { timedOut: true, endMs: null } });
   const ra = await a.run();
   assert.ok(a.calls.includes('stop'));
-  assert.ok(ra.notes.some((n) => /ne s’arrêtait pas/.test(n)));
+  assert.ok(ra.notes.map(said).some((n) => /ne s’arrêtait pas/.test(n)));
   const b = setup({ scriptResult: { stdout: 'vc:go\nTraceback (most recent call last):\nNameError: name \'x\' isn\'t defined' } });
   const rb = await b.run();
-  assert.ok(rb.notes.some((n) => /NameError/.test(n)));
+  assert.ok(rb.notes.map(said).some((n) => /NameError/.test(n)));
 });
 
 test('when the Brain fails, the error is thrown, the span says so, and the Ears come back after the thinking sound', async () => {
@@ -114,7 +116,7 @@ test('when the Brain fails, the error is thrown, the span says so, and the Ears 
   await assert.rejects(() => t.run(), /GPU lost/);
   assert.equal(t.s.data.spans.find((x) => x.name === 'write').status, 'error');
   assert.equal(t.calls.at(-1), 'unmute');
-  assert.ok(t.calls.indexOf('unmute') > t.calls.indexOf('said vc_think.mp3'));
+  assert.ok(t.calls.indexOf('unmute') > t.calls.indexOf(`said ${storedName('think')}`));
 });
 
 test('programFor sets the direction of turns from the sentence and watches a condition', () => {
@@ -130,7 +132,7 @@ test('programFor sets the direction of turns from the sentence and watches a con
 test('an "ok" sound that the robot measured much shorter than it is: a note says it was probably cut', async () => {
   const t = setup({ scriptResult: { stdout: 'vc:go vc:sound 120 True vc:end' } });
   const r = await t.run('avance de dix centimètres');
-  assert.ok(r.notes.some((n) => /sans doute été coupée/.test(n)), r.notes.join(' | '));
+  assert.ok(r.notes.map(said).some((n) => /sans doute été coupée/.test(n)), r.notes.map(said).join(' | '));
 });
 
 test('an "ok" sound that lasted as long as expected gives no note, and the robot\'s line is not shown', async () => {
@@ -175,7 +177,7 @@ test('a program that moves and then says: "I am on it", the move, then the sente
   const t = setup({ script: 'forward(10)\nsay("Je suis arrivé !")', scriptResult: { stdout: 'vc:go vc:told 0 vc:told 0' } });
   const r = await t.run('avance puis dis que tu es arrivé');
   assert.equal(r.said, 'Je suis arrivé !');
-  assert.ok(t.calls.includes('script vc_ok.mp3'));
+  assert.ok(t.calls.includes(`script ${storedName('ok')}`));
   assert.ok(t.calls.includes('play'));
 });
 
@@ -205,7 +207,7 @@ test('without a robot the program that would answer is shown, not run', async ()
   const r = await t.run('es-tu au bord ?');
   assert.equal(r.kind, 'program');
   assert.equal(r.said, null);
-  assert.ok(r.notes[0].includes('Aucun robot'));
+  assert.ok(said(r.notes[0]).includes('Aucun robot'));
 });
 
 test('the sentence of the real robot test: "can you tell me IF you see an obstacle" is a question, not something to watch, with no "I am on it"', async () => {
@@ -226,5 +228,5 @@ test('"when you see red, say bravo" is watched, and is an order', () => {
 test('when the robot\'s last lines do not arrive, the page says so', async () => {
   const t = setup({ script: 'say_colour()', scriptResult: { stdout: '' } });
   const r = await t.run('quelle couleur vois-tu ?');
-  assert.ok(r.notes.some((n) => n.includes('pas arrivées')), r.notes.join(' | '));
+  assert.ok(r.notes.map(said).some((n) => n.includes('pas arrivées')), r.notes.map(said).join(' | '));
 });

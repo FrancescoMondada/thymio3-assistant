@@ -4,7 +4,7 @@
   "lists": "css",
   "format": { "v": 1, "shared": ["project/deck.css"] },
   "title": "L’assistant vocal par IA, pièce par pièce",
-  "order": ["cover", "accueil", "essai", "voyage", "entendre", "ecrire", "motcle", "llm", "verifier", "repondre", "calculs", "ecoute", "memoire", "voir", "comparer", "pourquoi", "retenir", "preparer"],
+  "order": ["cover", "accueil", "essai", "voyage", "entendre", "ecrire", "motcle", "llm", "verifier", "repondre", "attendre", "calculs", "ecoute", "memoire", "voir", "comparer", "pourquoi", "retenir", "preparer"],
   "sections": {
     "s1": { "description": "Se poser la question, puis essayer.", "start": "cover" },
     "s2": { "description": "Le voyage d’une phrase, élément par élément.", "start": "voyage" },

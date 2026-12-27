@@ -315,11 +315,11 @@ test('the rough judge of the nine test sentences reads the program', () => {
 });
 
 test('the three stored phrases exist in every language, and the "ok" one is played by the program script', async () => {
-  const { PHRASES, storedPlan, STORED_KEYS } = await import('../src/stored.js');
+  const { PHRASES, storedPlan, storedName, STORED_KEYS } = await import('../src/stored.js');
   assert.deepEqual(STORED_KEYS, ['think', 'ok', 'sorry']);
   for (const lang of ['fr', 'en', 'de', 'it']) {
     for (const k of STORED_KEYS) assert.ok(PHRASES[lang][k]?.length > 3, `${lang}/${k}`);
-    assert.ok(storedPlan(lang).some((p) => p.key === 'ok' && p.name === 'vc_ok.mp3'));
+    assert.ok(storedPlan(lang).some((p) => p.key === 'ok' && p.name === storedName('ok', lang)));
   }
 });
 

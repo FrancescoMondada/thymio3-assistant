@@ -137,12 +137,13 @@ main.transparent { max-width: 1180px; margin: 0 auto; padding: 14px 16px 60px; d
 .wave.big { height: 90px; }
 
 .opcard { background: var(--surface); border: 1px solid var(--border); border-top: 6px solid var(--c); border-radius: var(--radius); padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
-.opcard > header { display: flex; gap: 14px; align-items: center; }
-.opcard > header > div { flex: 1; min-width: 0; }
+.opcard > header { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }     /* (on a phone the figures go under the title) */
+.opcard > header > div { flex: 1 1 200px; min-width: 0; }
 .opcard .num { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c); color: #fff; font-size: 20px; font-weight: 700; flex: none; }
 .opcard h2 { font-size: 22px; line-height: 1.2; }
 .opcard .where { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-.opcard .time { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.opcard .time { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; line-height: 1.2; margin-left: auto; }
+.opcard .time small { display: block; color: var(--muted); font-size: 14px; font-weight: 600; }
 .opcard .what { font-size: 16px; color: var(--ink-2); max-width: 78ch; }
 .opcard .what.big { font-size: 20px; text-align: center; margin: 22px auto; }
 .opcard > .btn { align-self: flex-start; }

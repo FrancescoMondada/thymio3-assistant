@@ -11,7 +11,18 @@
 //   sorry  when the program the Brain wrote was refused, or when it wrote nothing usable
 // (The benchmark's own sounds vc_forward.mp3, vc_turn.mp3... may still be on the robot: they are ours too and can be deleted from the page.)
 export const STORED_KEYS = ['think', 'ok', 'sorry'];
-export const storedName = (key) => `vc_${key}.mp3`;
+// The name ends with four letters made from the sentence itself: a robot that still holds an older wording, or another language, is seen as
+// not having the phrase, and the page asks to store it again (with a fixed name, the old sentence went on being said).
+const mark = (text) => {
+  let h = 2166136261;
+  for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  let letters = '';
+  for (let i = 0; i < 4; i++) { letters += String.fromCharCode(97 + (h % 26)); h = Math.floor(h / 26); }
+  return letters;
+};
+export const storedName = (key, lang = 'fr') => `vc_${key}${mark(PHRASES[lang][key])}.mp3`;
+// one of the three phrases, whatever its wording
+export const isPhrase = (name) => /^vc_(think|ok|sorry)[a-z]*\.mp3$/.test(name);
 export const isMine = (name) => /^vc_[a-z]+\.mp3$/.test(name);
 
 export const PHRASES = {
@@ -22,7 +33,7 @@ export const PHRASES = {
 };
 
 export function storedPlan(lang) {
-  return STORED_KEYS.map((key) => ({ key, name: storedName(key), text: PHRASES[lang][key] }));
+  return STORED_KEYS.map((key) => ({ key, name: storedName(key, lang), text: PHRASES[lang][key] }));
 }
 
 // The whole script the robot runs to play one stored sound. It waits for the end of the sound (at most 15 s) so that the page

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { STORED_KEYS, storedName, isMine, PHRASES, storedPlan, playScript } from '../src/stored.js';
+import { STORED_KEYS, storedName, isMine, isPhrase, PHRASES, storedPlan, playScript } from '../src/stored.js';
 
 test('there are three stored phrases, in every language', () => {
   assert.deepEqual(STORED_KEYS, ['think', 'ok', 'sorry']);
@@ -20,7 +20,10 @@ test('the file names fit the robot (under 30 bytes, plain letters) and are recog
 test('the plan lists the three phrases, the thinking sound first, in the chosen language', () => {
   const p = storedPlan('en');
   assert.deepEqual(p.map((x) => x.key), ['think', 'ok', 'sorry']);
-  assert.equal(p[0].name, 'vc_think.mp3');
+  assert.equal(p[0].name, storedName('think', 'en'));
+  assert.notEqual(storedName('ok', 'en'), storedName('ok', 'fr'), 'another language is another file');
+  assert.notEqual(storedName('ok'), 'vc_ok.mp3', 'the file of the first wording is not taken for this one');
+  for (const k of STORED_KEYS) assert.ok(isPhrase(storedName(k)) && isPhrase(`vc_${k}.mp3`));
   assert.equal(p[1].text, "Okay, I'm on it!");
 });
 

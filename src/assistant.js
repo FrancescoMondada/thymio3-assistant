@@ -9,13 +9,15 @@ import { loadTts, runTts, disposeTts } from './tts.js';
 import { encodeForThymio } from './mp3.js';
 import { checkFirmwareAudio } from './firmware-audio.js';
 import { STT_MODELS, LLM_MODELS, TTS_ENGINES } from './models.js';
-import { storedPlan, storedName, STORED_KEYS } from './stored.js';
+import { storedPlan, isPhrase } from './stored.js';
+import { createPhraseKeeper } from './phrases.js';
 import * as robot from './robot.js';
 import { getEnvironment, autoDevice } from './env.js';
 import { probe } from './probe.js';
 import { takeInventory, forgetFiles, countWebllmWeights } from './inventory.js';
 import { createStepper } from './stepper.js';
 import { emptyCount, addSentence, addPrepared } from './counter.js';
+import { t, later, num, setUiLang, UI_LANGS } from './i18n.js';
 
 export const trace = createTrace();
 
@@ -26,9 +28,13 @@ const idle = (extra = {}) => ({ status: 'idle', progress: 0, text: '', loadMs: n
 const keep = (key, value) => { try { localStorage.setItem(`thymio-assistant-${key}`, value); } catch { /* private window */ } };
 const kept = (key, allowed) => { try { const v = localStorage.getItem(`thymio-assistant-${key}`); return allowed.includes(v) ? v : allowed[0]; } catch { return allowed[0]; } };
 
+// the language of everything: what is shown, heard and said. It is kept from one visit to the next.
+const startLang = kept('lang', UI_LANGS);
+setUiLang(startLang);
+
 export const store = createStore({
   env: null,
-  lang: 'fr',
+  lang: startLang,
   mode: kept('mode', ['assistant', 'transparent']),
   view: kept('view', ['journey', 'memory']),     // the two pictures of the transparent mode
   theme: kept('theme', ['auto', 'light', 'dark']),
@@ -40,7 +46,7 @@ export const store = createStore({
   models: {
     stt: idle({ id: 'whisper-small' }),
     llm: idle({ id: 'webllm-coder-15', gpuMemoryMB: null }),
-    tts: idle({ engine: 'piper', voice: firstVoice('piper', 'fr') }),
+    tts: idle({ engine: 'piper', voice: firstVoice('piper', startLang) }),
   },
   ears: { status: 'off', error: null },
   settings: { ...DEFAULT_EARS, afterNameMs: 3000 },     // afterNameMs: the longest pause allowed between "Thymio" alone and the order (0 = none)
@@ -88,7 +94,7 @@ export async function refreshInventory() {
     setTeam({ items, weights: brain ? await countWebllmWeights(brain) : null, error: null });
     return items;
   } catch (e) {
-    setTeam({ error: `Le stockage du navigateur ne peut pas être lu : ${String(e?.message || e)}` });
+    setTeam({ error: later('Le stockage du navigateur ne peut pas être lu : {why}', { why: String(e?.message || e) }) });
     return [];
   }
 }
@@ -173,7 +179,7 @@ async function loadOne(k) {
       const entry = LLM_MODELS.find((x) => x.id === m.id);
       h = await loadLlm({ entry, device, hasF16: !!e.gpu?.shaderF16, onProgress });
     } else {
-      if (!m.voice) throw new Error('No voice for this language with this engine.');
+      if (!m.voice) throw new Error(t('Pas de voix pour cette langue avec ce moteur.'));
       h = await loadTts({ engine: m.engine, voice: m.voice, device, onProgress });
     }
     handles[k] = h;
@@ -183,6 +189,7 @@ async function loadOne(k) {
       status: 'ready', progress: 1, text: '', loadMs: h.loadMs, device: h.device, error: null, gpuMemoryMB: h.gpuMemoryMB ?? null,
       journey: { fromDisk, fetched: true, downloadMs: downloaded ? fetchedAt - t0 : null, intoMemoryMs: downloaded ? t1 - fetchedAt : t1 - t0, wasmBytes: probe.wasmBytes() - wasmBefore, gpuBytes: probe.gpuBytes()[k] ?? 0 },
     });
+    if (k === 'tts') phrases.check();                         // the robot may be waiting for its phrases
   } catch (err) {
     console.error(err);
     setModel(k, { status: 'error', error: String(err?.message || err), journey: null });
@@ -201,11 +208,16 @@ export const loadAllModels = async () => { for (const k of ['stt', 'llm', 'tts']
 export const modelsReady = () => !!(handles.stt && handles.llm && handles.tts);
 
 export async function setLang(lang) {
+  setUiLang(lang);                                                        // (first: the screen is drawn again with the new language)
+  keep('lang', lang);
   store.set({ lang });
   const tts = store.get().models.tts;
-  await chooseModel('tts', { voice: voicesFor(tts.engine, lang).some(([v]) => v === tts.voice) ? tts.voice : firstVoice(tts.engine, lang) });
+  const voice = voicesFor(tts.engine, lang).some(([v]) => v === tts.voice) ? tts.voice : firstVoice(tts.engine, lang);
+  const wasThere = tts.status === 'ready' || tts.status === 'loading';
+  await chooseModel('tts', { voice });
   setRobot({ sounds: { status: store.get().robot.files.length ? 'missing' : 'unknown', text: '' } });
   refreshSoundsStatus();
+  if (wasThere && voice) await loadModel('tts');                          // the new language's voice, at once (the robot then gets its phrases)
 }
 
 // ---- the robot ----------------------------------------------------------------------------------------------------------------------
@@ -217,8 +229,10 @@ function refreshSoundsStatus() {
   const r = store.get().robot;
   if (r.status !== 'on') return setRobot({ sounds: { status: 'unknown', text: '' } });
   const have = new Set(r.files.map((f) => f.name));
-  const missing = STORED_KEYS.filter((k) => !have.has(storedName(k)));
-  setRobot({ sounds: missing.length ? { status: 'missing', text: `Il manque sur le robot : ${missing.join(', ')}.` } : { status: 'ready', text: 'Les trois phrases sont sur le robot.' } });
+  const missing = storedPlan(store.get().lang).filter((p) => !have.has(p.name));
+  if (!missing.length) return setRobot({ sounds: { status: 'ready', text: t('Les trois phrases sont sur le robot.') } });
+  const outdated = missing.some((p) => [...have].some((name) => isPhrase(name) && name.startsWith(`vc_${p.key}`)));     // another wording is there
+  setRobot({ sounds: { status: 'missing', outdated, text: outdated ? t('Le robot garde d’anciennes phrases : enregistre-les à nouveau.') : t('Il manque sur le robot : {list}.', { list: missing.map((p) => t('« {text} »', { text: p.text })).join(', ') }) } });
 }
 
 export async function refreshStored() {
@@ -232,9 +246,10 @@ export async function connectToRobot() {
     const name = await robot.connectRobot();
     const details = await robot.readDetails();                    // (before "on": nothing is sent to the robot while its sensors talk)
     unlisten?.();
-    unlisten = robot.onRobotLink(({ up, manual, name: n }) => setRobot(up ? { status: 'on', name: n, error: null } : { status: 'lost', error: manual ? 'La liaison est perdue : connecte à nouveau.' : 'La liaison est perdue, la page essaie de la retrouver…' }));
+    unlisten = robot.onRobotLink(({ up, manual, name: n }) => setRobot(up ? { status: 'on', name: n, error: null } : { status: 'lost', error: manual ? later('La liaison est perdue : connecte à nouveau.') : later('La liaison est perdue, la page essaie de la retrouver…') }));
     setRobot({ status: 'on', name, ...details });
     await refreshStored();
+    phrases.check();
   } catch (e) {
     setRobot({ status: 'off', error: String(e?.message || e) });
   }
@@ -249,29 +264,36 @@ export async function disconnectFromRobot() {
 export const stopTheRobot = async () => { try { await robot.stopRobot(); } catch (e) { setRobot({ error: String(e?.message || e) }); } };
 
 // The three phrases are made by the Mouth and stored on the robot (they are played from its own storage: no voice to make, no file to send).
-export async function storeSounds() {
-  if (!handles.tts) return setRobot({ sounds: { status: 'missing', text: 'Charge d’abord la synthèse vocale.' } });
-  if (store.get().robot.status !== 'on') return setRobot({ sounds: { status: 'unknown', text: 'Connecte d’abord le robot.' } });
+const phrases = createPhraseKeeper({
+  needed: () => !!handles.tts && store.get().robot.status === 'on' && store.get().robot.sounds.status === 'missing',
+  idle: () => engine.idle(),
+  write: writePhrases,
+});
+export const storeSounds = () => phrases.store();
+
+async function writePhrases() {
+  if (!handles.tts) return setRobot({ sounds: { status: 'missing', text: t('Charge d’abord la synthèse vocale.') } });
+  if (store.get().robot.status !== 'on') return setRobot({ sounds: { status: 'unknown', text: t('Connecte d’abord le robot.') } });
   const lang = store.get().lang;
   try {
     for (const item of storedPlan(lang)) {
-      setRobot({ sounds: { status: 'storing', text: `Je fabrique « ${item.text} »…` } });
-      const t = await runTts(handles.tts, item.text);
-      store.set((s) => ({ ...s, counter: addPrepared(s.counter, `${handles.tts.kind}:${handles.tts.voice}`, t) }));
-      const mp3 = await encodeForThymio(t.pcm, t.rate, { kbps: 16 });
+      setRobot({ sounds: { status: 'storing', text: t('Je fabrique « {text} »…', { text: item.text }) } });
+      const made = await runTts(handles.tts, item.text);
+      store.set((s) => ({ ...s, counter: addPrepared(s.counter, `${handles.tts.kind}:${handles.tts.voice}`, made) }));
+      const mp3 = await encodeForThymio(made.pcm, made.rate, { kbps: 16 });
       const fw = checkFirmwareAudio(mp3);
-      if (!fw.ok) throw new Error(`Le robot refuserait ${item.name} : ${fw.detail}`);
-      await robot.storeSound(item.name, mp3, (pct) => setRobot({ sounds: { status: 'storing', text: `J’envoie « ${item.text} » (${(mp3.length / 1000).toFixed(1)} Ko)… ${Math.round(pct)} %` } }));
-      soundSeconds[item.key] = t.seconds;
+      if (!fw.ok) throw new Error(t('Le robot refuserait ce fichier son : {why}', { why: fw.detail }));
+      await robot.storeSound(item.name, mp3, (pct) => setRobot({ sounds: { status: 'storing', text: t('J’envoie « {text} » ({size} Ko)… {pct} %', { text: item.text, size: num(mp3.length / 1000, { digits: 1, min: 1 }), pct: Math.round(pct) }) } }));
+      soundSeconds[item.key] = made.seconds;
     }
     await refreshStored();
   } catch (e) {
-    setRobot({ sounds: { status: 'missing', text: `Les phrases n’ont pas pu être enregistrées : ${String(e?.message || e)}` } });
+    setRobot({ sounds: { status: 'missing', failed: true, text: t('Les phrases n’ont pas pu être enregistrées : {why}', { why: String(e?.message || e) }) } });
   }
 }
 
 export async function deleteOldSounds() {
-  const keep = new Set(STORED_KEYS.map(storedName));
+  const keep = new Set(storedPlan(store.get().lang).map((p) => p.name));
   for (const f of store.get().robot.files) if (f.mine && !keep.has(f.name)) await robot.deleteStored(f.name);
   await refreshStored();
 }
@@ -287,7 +309,7 @@ const speaker = {
       localAudio = a;
       const done = () => { URL.revokeObjectURL(url); resolve(); };
       a.onended = done;
-      a.onerror = () => { URL.revokeObjectURL(url); reject(new Error('The computer could not play the answer.')); };
+      a.onerror = () => { URL.revokeObjectURL(url); reject(new Error(t('L’ordinateur n’a pas pu jouer la réponse.'))); };
       a.play().catch((e) => { URL.revokeObjectURL(url); reject(e); });
       setTimeout(done, seconds * 1000 + 5000);
     });
@@ -353,13 +375,14 @@ const engine = createEngine({
     ...s,
     sentences: recent([{
       id: `d${Date.now()}${Math.random()}`, at: Date.now(), text: typed ?? '',
-      decision: { type: why === 'busy' ? 'busy' : 'error', text: why === 'busy' ? '' : `Une phrase de ${info.seconds.toFixed(1)} s n’a pas été lue : trop de phrases attendaient.`, busyWith },
+      decision: { type: why === 'busy' ? 'busy' : 'error', text: why === 'busy' ? '' : later('Une phrase de {s} s n’a pas été lue : trop de phrases attendaient.', { s: info.seconds }), busyWith },
       seconds: info.seconds, source: info.source, result: null, error: null, spans: [],
     }, ...s.sentences]),
   })),
   onPhase: (phase) => store.set((s) => ({ ...s, phase, live: phase ? s.live : '' })),
   onLive: ({ text }) => store.set((s) => ({ ...s, live: text })),
   getGraceMs: () => store.get().settings.afterNameMs,
+  whenFree: () => phrases.writing,
   onCalled: (on) => store.set((s) => ({ ...s, called: on })),
 });
 engine.onBusy(({ waiting }) => store.set({ waiting }));
@@ -438,12 +461,12 @@ export async function listen() {
   try {
     await mine.start();
   } catch (e) {                                                  // no microphone, or the page may not use it
-    earsFailed(`Le micro ne peut pas être utilisé : ${String(e?.message || e)}`);
+    earsFailed(later('Le micro ne peut pas être utilisé : {why}', { why: String(e?.message || e) }));
     return;
   }
   store.set((s) => ({ ...s, ears: { status: 'on', error: null } }));
   setTimeout(() => {                                             // (not silently "listening" to nothing)
-    if (ears === mine && !mine.muted && !mine.frames) earsFailed('Aucun son n’arrive du micro. Vérifie l’entrée son de l’ordinateur, puis appuie à nouveau sur le micro.');
+    if (ears === mine && !mine.muted && !mine.frames) earsFailed(later('Aucun son n’arrive du micro. Vérifie l’entrée son de l’ordinateur, puis appuie à nouveau sur le micro.'));
   }, SILENT_AFTER_MS);
 }
 

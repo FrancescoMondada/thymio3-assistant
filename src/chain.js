@@ -10,8 +10,9 @@ import { spokenAnswer } from './chat.js';
 import { storedName } from './stored.js';
 import { checkFirmwareAudio } from './firmware-audio.js';
 import { envelope } from './draw.js';
+import { t, m, later } from './i18n.js';
 
-export const NO_ROBOT = 'Aucun robot n’est connecté : le programme n’a pas été exécuté.';
+export const NO_ROBOT = m('Aucun robot n’est connecté : le programme n’a pas été exécuté.');
 
 // The program the model wrote, checked, with the direction of its turns set from the sentence (a small model inverts left and right), a lone
 // "if" on a sensor turned into a loop that watches when the sentence says "if/when", its sentences (say) kept on the page.
@@ -59,17 +60,17 @@ export async function handleCommand({ s, text, lang, services, status = () => {}
   let hushed = 0;
   const hush = () => { if (++hushed === 1) ears?.mute(); };      // the Ears do not listen while a sound plays: they would hear the robot
   const unhush = () => { if (hushed > 0 && --hushed === 0) ears?.unmute(); };
-  const has = (key) => !!robot?.has(storedName(key));
+  const has = (key) => !!robot?.has(storedName(key, lang));
 
   // 1 · the thinking sound, from the robot's storage, at once: the Brain works meanwhile
   const saySound = (key, label) => s.run({ station: 'body', name: label, device: 'robot' }, async (span) => {
     hush();
     try {
-      const r = await robot.playStored(storedName(key), robot.secondsOf(key));
+      const r = await robot.playStored(storedName(key, lang), robot.secondsOf(key));
       span.outputs = { ackMs: r.ackMs, endMs: r.endMs, error: r.stdout || null };
       if (r.stdout) throw new Error(r.stdout.split('\n').slice(-1)[0]);
     } finally { unhush(); }
-  }).catch((e) => { result.notes.push(`Le robot n’a pas pu jouer son son : ${e.message}`); });
+  }).catch((e) => { result.notes.push(later('Le robot n’a pas pu jouer son son : {why}', { why: e.message })); });
   let thinking = Promise.resolve();
   if (has('think')) thinking = saySound('think', 'say-thinking');
 
@@ -78,16 +79,16 @@ export async function handleCommand({ s, text, lang, services, status = () => {}
     status('voice');
     const voice = await s.run({ station: 'mouth', name: 'voice', device: tts.device, model: tts.label }, async (span) => {
       span.inputs = { text: words };
-      const t = await tts.run(words);
-      span.outputs = { seconds: t.seconds, rate: t.rate, samples: t.pcm.length, wave: envelope(t.pcm) };
-      return t;
+      const made = await tts.run(words);
+      span.outputs = { seconds: made.seconds, rate: made.rate, samples: made.pcm.length, wave: envelope(made.pcm) };
+      return made;
     });
     const mp3 = await s.run({ station: 'mouth', name: 'mp3', device: 'cpu' }, async (span) => {
-      const m = await encode(voice.pcm, voice.rate);
-      const fw = checkFirmwareAudio(m);
-      span.outputs = { bytes: m.length, seconds: voice.seconds, pcmBytes: voice.pcm.length * 4, firmwareOk: fw.ok };
-      if (!fw.ok) throw new Error(`Le robot refuserait ce fichier son : ${fw.detail}`);
-      return m;
+      const file = await encode(voice.pcm, voice.rate);
+      const fw = checkFirmwareAudio(file);
+      span.outputs = { bytes: file.length, seconds: voice.seconds, pcmBytes: voice.pcm.length * 4, firmwareOk: fw.ok };
+      if (!fw.ok) throw new Error(t('Le robot refuserait ce fichier son : {why}', { why: fw.detail }));
+      return file;
     });
 
     status('speaking');
@@ -100,7 +101,7 @@ export async function handleCommand({ s, text, lang, services, status = () => {}
           beforePlay: async () => { await thinking; play = await s.begin({ station: 'body', name: 'play', device: 'robot' }); hush(); },
         });
         play?.end({ outputs: { playTotalMs: r.playTotalMs, startOverheadMs: r.startOverheadMs, ended: r.ended, retried: r.playRetried } });
-        if (r.firstPlayError) result.notes.push(`Le robot a refusé le son une fois (${r.firstPlayError}) et l’a joué au deuxième essai.`);
+        if (r.firstPlayError) result.notes.push(later('Le robot a refusé le son une fois ({why}) et l’a joué au deuxième essai.', { why: r.firstPlayError }));
       } catch (e) {
         send.fail(e); play?.fail(e);
         throw e;
@@ -159,10 +160,10 @@ export async function handleCommand({ s, text, lang, services, status = () => {}
 
     // 5 · a program: the robot says "ok" (not for a question) and runs it; then what the program wants said is said
     result.kind = 'program';
-    if (!robot) { result.notes.push(NO_ROBOT); return result; }
+    if (!robot) { result.notRun = true; result.notes.push(later(NO_ROBOT)); return result; }
     status('acting');
     await thinking;
-    const okSound = !prog.question && has('ok') ? storedName('ok') : null;
+    const okSound = !prog.question && has('ok') ? storedName('ok', lang) : null;
     let toSay = '', heardAll = false;
     const upload = await s.begin({ station: 'body', name: 'upload', device: 'bluetooth' });     // the program goes to the robot
     let run = null;
@@ -180,12 +181,12 @@ export async function handleCommand({ s, text, lang, services, status = () => {}
       const raw = String(r.stdout ?? '');
       const heard = /vc:sound (-?\d+) (True|False)/.exec(raw);                 // what the robot measured while it played its "ok"
       const soundMs = heard ? Number(heard[1]) : null;
-      if (okSound && soundMs !== null && expectedMs > 0 && soundMs < expectedMs * 0.5) result.notes.push(`La phrase « d’accord » du robot n’a duré que ${(soundMs / 1000).toFixed(1)} s au lieu de ${(expectedMs / 1000).toFixed(1)} s environ : elle a sans doute été coupée.`);
+      if (okSound && soundMs !== null && expectedMs > 0 && soundMs < expectedMs * 0.5) result.notes.push(later('La phrase « d’accord » du robot n’a duré que {got} s au lieu de {expected} s environ : elle a sans doute été coupée.', { got: soundMs / 1000, expected: expectedMs / 1000 }));
       const out = raw.replace(/vc:(go|end)\s*/g, '').replace(/vc:sound -?\d+ (True|False)\s*/g, '').replace(/vc:told [\w,]+\s*/g, '').replace(/vc:fin\s*/g, '').trim();
       toSay = saidText(raw, prog.texts, lang);
       heardAll = /vc:fin/.test(raw);
-      if (/Traceback|Error/.test(out)) result.notes.push(`Le robot a arrêté le programme : ${out.split('\n').slice(-1)[0]}`);
-      if (r.timedOut) result.notes.push('Le programme ne s’arrêtait pas tout seul : le robot a été arrêté.');
+      if (/Traceback|Error/.test(out)) result.notes.push(later('Le robot a arrêté le programme : {why}', { why: out.split('\n').slice(-1)[0] }));
+      if (r.timedOut) result.notes.push(later('Le programme ne s’arrêtait pas tout seul : le robot a été arrêté.'));
       run.end({ outputs: { ackMs: a.ackMs, endMs: r.endMs, stdout: out, timedOut: r.timedOut, soundMs, soundExpectedMs: expectedMs || null } });
     } catch (e) {
       endSound();
@@ -195,7 +196,7 @@ export async function handleCommand({ s, text, lang, services, status = () => {}
     }
     const talks = prog.texts.length > 0 || /\bsay_colour\(/.test(prog.code);
     if (toSay) { result.said = toSay; await speakAloud(toSay); }
-    else if (talks) result.notes.push(heardAll ? 'Le programme n’avait rien à dire.' : 'Les dernières lignes du robot ne sont pas arrivées jusqu’à la page.');
+    else if (talks) result.notes.push(heardAll ? later('Le programme n’avait rien à dire.') : later('Les dernières lignes du robot ne sont pas arrivées jusqu’à la page.'));
     return result;
   } finally {
     await thinking;          // (the Ears are listening again only when the last sound is over)

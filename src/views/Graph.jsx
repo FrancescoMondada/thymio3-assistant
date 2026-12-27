@@ -4,6 +4,7 @@ import { LANES, laneOf, opOf, stationOfSpan } from '../ops.js';
 import { partsOf, powerOf, perSecond } from '../work.js';
 import { squeeze } from '../draw.js';
 import { seconds } from '../ui/common.jsx';
+import { t } from '../i18n.js';
 
 export const drawnOf = (sentence, now) => sentence.spans.filter((x) => x.start != null).map((x) => ({ ...x, end: x.end ?? now }));
 
@@ -29,7 +30,7 @@ export default function Graph({ sentence, scale, current, onPick, compact = fals
     <div className={`graph ${compact ? 'compact' : ''}`}>
       {lanes.map((lane) => (
         <div className="lane" key={lane.id}>
-          <span className="lane-name">{lane.name}</span>
+          <span className="lane-name">{t(lane.name)}</span>
           <div className="lane-track" style={{ height }}>
             {drawn.filter((span) => laneOf(span) === lane.id).flatMap((span) => partsOf(span, span.end).map((part, i) => {
               const power = powerOf(part);
@@ -40,7 +41,7 @@ export default function Graph({ sentence, scale, current, onPick, compact = fals
               return (
                 <button type="button" key={`${span.id}-${i}`} className={`bar ${span.status} ${!lane.computes || unknown ? 'hatched' : ''} ${current?.id === span.id ? 'current' : ''}`}
                   style={{ left: `${x(part.from)}%`, width: `${width}%`, '--c': stationOfSpan(span).colour, '--thick': `${thick}px` }} onClick={() => onPick(span.id)}
-                  title={[`${opOf(span)[0]}${part.what ? ` (${part.what})` : ''}`, seconds(part.to - part.from), lane.computes && power != null ? perSecond(power) : null].filter(Boolean).join(' · ')}
+                  title={[`${opOf(span)[0]}${part.what ? ` (${t(part.what)})` : ''}`, seconds(part.to - part.from), lane.computes && power != null ? perSecond(power) : null].filter(Boolean).join(' · ')}
                   aria-label={opOf(span)[0]}>
                   <i />
                   {!compact && width > 3 && <span>{span.number}</span>}

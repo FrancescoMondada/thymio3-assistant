@@ -5,8 +5,11 @@ import { trace, setStepMode, nextStep, clearHistory } from '../assistant.js';
 import { isAttempt } from '../trace.js';
 import { perSecond } from '../work.js';
 import { Icon } from '../ui/common.jsx';
+import Phrases from '../ui/Phrases.jsx';
 import Attempt, { Chain } from './Attempt.jsx';
 import { scaleOf } from './Graph.jsx';
+import { t, several } from '../i18n.js';
+import { rich } from '../ui/common.jsx';
 
 // what an order usually goes through, shown before the first attempt
 const EXAMPLE = [['ears', 'capture'], ['ears', 'cut'], ['reader', 'read'], ['name', 'check'], ['body', 'say-thinking'], ['brain', 'write'], ['checker', 'check'], ['body', 'upload'], ['body', 'run']]
@@ -40,42 +43,43 @@ export default function Journey({ s }) {
     seen.current = newest;
     if (!fresh) return undefined;
     // (a moment later: when the browser has first kept the old view in place, else that would stop the scrolling)
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       const el = document.getElementById(`attempt-${newest}`);
       const top = el ? el.getBoundingClientRect().top : 0;
       if (el && (top < 0 || top > window.innerHeight * 0.6)) el.scrollIntoView({ block: 'start', behavior: 'instant' });          // (a gentle scroll can be lost on the way)
     }, 150);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [newest]);
 
   const busy = all.some((x) => x.spans.some((y) => y.status === 'running'));
   useEffect(() => {                                           // the lines of what is running grow
     if (!busy) return undefined;
-    const t = setInterval(() => setClock((n) => n + 1), 200);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setClock((n) => n + 1), 200);
+    return () => clearInterval(timer);
   }, [busy]);
 
   return (
     <div className="journey-view">
+      <Phrases s={s} />
       <div className="toolbar">
-        <div className="seg" role="group" aria-label="Vitesse">
-          <button type="button" className={!s.step.on ? 'on' : ''} aria-pressed={!s.step.on} onClick={() => setStepMode(false)}>En direct</button>
-          <button type="button" className={s.step.on ? 'on' : ''} aria-pressed={s.step.on} onClick={() => { setStepMode(true); setClosed(null); }}>Pas à pas</button>
+        <div className="seg" role="group" aria-label={t('Vitesse')}>
+          <button type="button" className={!s.step.on ? 'on' : ''} aria-pressed={!s.step.on} onClick={() => setStepMode(false)}>{t('En direct')}</button>
+          <button type="button" className={s.step.on ? 'on' : ''} aria-pressed={s.step.on} onClick={() => { setStepMode(true); setClosed(null); }}>{t('Pas à pas')}</button>
         </div>
-        {s.step.pending && !shown.some((x) => x.id === s.step.pending.sentence) && <button type="button" className="btn primary" onClick={nextStep}><Icon name="play" size={16} />Suivant</button>}
+        {s.step.pending && !shown.some((x) => x.id === s.step.pending.sentence) && <button type="button" className="btn primary" onClick={nextStep}><Icon name="play" size={16} />{t('Suivant')}</button>}
         <span className="spacer" />
-        {ignored > 0 && <label className="check"><input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} />{ignored > 1 ? `montrer les ${ignored} segments ignorés` : 'montrer le segment ignoré'}</label>}
-        {shown.length > 0 && <label className="check"><input type="checkbox" checked={enlarge} onChange={(e) => setEnlarge(e.target.checked)} />grossir les lignes fines</label>}
-        {all.length > 0 && <button type="button" className="btn quiet" onClick={() => { setKept(null); setClosed(null); clearHistory(); }}>Effacer l’historique</button>}
+        {ignored > 0 && <label className="check"><input type="checkbox" checked={others} onChange={(e) => setOthers(e.target.checked)} />{several(ignored) ? t('montrer les {n} segments ignorés', { n: ignored }) : t('montrer le segment ignoré')}</label>}
+        {shown.length > 0 && <label className="check"><input type="checkbox" checked={enlarge} onChange={(e) => setEnlarge(e.target.checked)} />{t('grossir les lignes fines')}</label>}
+        {all.length > 0 && <button type="button" className="btn quiet" onClick={() => { setKept(null); setClosed(null); clearHistory(); }}>{t('Effacer l’historique')}</button>}
       </div>
       {shown.length === 0 ? (
         <>
-          <p className="legend">Exemple : les opérations d’un ordre, de gauche à droite. Les tentatives s’empileront ici, la plus récente en haut.</p>
+          <p className="legend">{t('Exemple : les opérations d’un ordre, de gauche à droite. Les tentatives s’empileront ici, la plus récente en haut.')}</p>
           <Chain spans={EXAMPLE} lit={0} onPick={() => {}} />
         </>
       ) : (
         <>
-          <p className="legend">Longueur d’une ligne : le <b>temps</b>. Épaisseur : les <b>calculs par seconde</b>, estimés (au plus fort ici : {scale.power > 1 ? perSecond(scale.power) : '—'}). Un calcul = une addition ou une multiplication. Hachuré : transmission ou robot.</p>
+          <p className="legend">{rich(t('Longueur d’une ligne : le **temps**. Épaisseur : les **calculs par seconde**, estimés (au plus fort ici : {power}). Un calcul = une addition ou une multiplication. Hachuré : transmission ou robot.', { power: scale.power > 1 ? perSecond(scale.power) : '—' }))}</p>
           {shown.map((sentence) => (
             <Attempt key={sentence.id} s={s} sentence={sentence} item={items.get(sentence.id)} scale={scale} enlarge={enlarge}
               open={isOpen(sentence.id)} onToggle={() => toggle(sentence.id)} onTouch={() => setKept(sentence.id)} />

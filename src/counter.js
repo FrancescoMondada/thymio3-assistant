@@ -4,6 +4,7 @@
 //   useful: what was done for the sentences said to Thymio, and the fixed sentences prepared for the robot.
 // Same estimates as everywhere (work.js). The listening part of a sentence is inside "listening", so it is never counted twice.
 import { VAD, CAPTURE_OPS_PER_SAMPLE, partsOf, totalOf } from './work.js';
+import { t, m, num } from './i18n.js';
 
 export const FRAME_SAMPLES = 512;                                                  // 32 ms at 16 kHz: the detector's piece of sound
 export const CALCULATIONS_PER_FRAME = VAD.calculationsPerFrame + CAPTURE_OPS_PER_SAMPLE * FRAME_SAMPLES;
@@ -35,9 +36,9 @@ export function totals(count) {
 export const silenceSeconds = (calculations) => (calculations / CALCULATIONS_PER_FRAME) * (FRAME_SAMPLES / 16000);
 
 // A counter must be seen to run. Elsewhere two figures are enough; here they would freeze the display for minutes after the first detection.
-const exact = (n, digits) => n.toLocaleString('fr-CH', { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace('.', ',');
+const exact = (n, digits) => num(n, { digits, min: digits });
 export function ticking(n) {
   if (n < 1e6) return exact(n, 0);
-  if (n < 1e9) return `${exact(Math.floor(n / 1e6), 0)} millions`;
-  return `${exact(n / 1e9, 2)} milliards`;
+  if (n < 1e9) return t('{n} millions', { n: exact(Math.floor(n / 1e6), 0) });
+  return t('{n} milliards', { n: exact(n / 1e9, 2) });
 }

@@ -1,10 +1,11 @@
 // Fake services for the tests of the chain and of the engine: a Brain that answers from a table, a voice, a robot and ears that write down
 // what they were asked.
 import { encodeForThymio } from '../src/mp3.js';
+import { storedName } from '../src/stored.js';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function fakeServices({ robot = true, stored = ['vc_think.mp3', 'vc_ok.mp3', 'vc_sorry.mp3'], script = 'forward(10)', chat = 'Je suis Thymio.', thinkMs = 40, scriptMs = 30, scriptResult = {}, llmFails = null, thinkFails = false } = {}) {
+export function fakeServices({ robot = true, stored = ['think', 'ok', 'sorry'].map((k) => storedName(k)), script = 'forward(10)', chat = 'Je suis Thymio.', thinkMs = 40, scriptMs = 30, scriptResult = {}, llmFails = null, thinkFails = false } = {}) {
   const calls = [];
   const llm = {
     label: 'fake-brain', device: 'webgpu',

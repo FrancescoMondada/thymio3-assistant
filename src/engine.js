@@ -10,8 +10,9 @@ import { runStt } from './stt.js';
 import { decide, followUp } from './session.js';
 import { handleCommand } from './chain.js';
 import { envelope } from './draw.js';
+import { later } from './i18n.js';
 
-export function createEngine({ trace, getStt, getLang, getServices, onSentence, onResult, onDropped, onPhase, onLive, onCalled, getGraceMs = () => 3000, maxQueue = 3, readSpeech = runStt }) {
+export function createEngine({ trace, getStt, getLang, getServices, onSentence, onResult, onDropped, onPhase, onLive, onCalled, getGraceMs = () => 3000, whenFree = () => null, maxQueue = 3, readSpeech = runStt }) {
   let chain = Promise.resolve();
   let waiting = 0;
   let limit = maxQueue;
@@ -48,8 +49,15 @@ export function createEngine({ trace, getStt, getLang, getServices, onSentence, 
     give(s, { text, decision, source });
     if (decision.type !== 'command') { s.end(); return; }
 
+    const wait = whenFree();                             // (the robot is receiving its phrases)
+    if (wait) {
+      onPhase?.('preparing');
+      await wait.catch(() => {});
+      if (handling) { give(s, { text, decision: { ...decision, type: 'busy', busyWith: handling.text }, source }); s.end(); return; }
+    }
+
     const services = getServices();
-    if (!services) { const d = { type: 'error', text: 'Les modèles ne sont pas chargés.' }; give(s, { text, decision: d, source }); s.end(); return; }
+    if (!services) { const d = { type: 'error', text: later('Les modèles ne sont pas chargés.') }; give(s, { text, decision: d, source }); s.end(); return; }
     handling = { id: s.data.id, text: decision.text };
     emitBusy();
     onPhase?.('thinking');
@@ -66,7 +74,7 @@ export function createEngine({ trace, getStt, getLang, getServices, onSentence, 
     s.record({ station: 'ears', name: 'capture', device: 'mic' }, { ...times, outputs: { seconds: info.seconds, source: info.source, wave: envelope(info.audio) } });
     s.record({ station: 'ears', name: 'cut', device: 'cpu', model: 'silero-vad-v5' }, { ...times, outputs: { seconds: info.seconds, source: info.source } });
     const stt = getStt();
-    if (!stt) { give(s, { text: '', decision: { type: 'error', text: 'La reconnaissance vocale n’est pas chargée.' }, source: info.source }); s.end(); return; }
+    if (!stt) { give(s, { text: '', decision: { type: 'error', text: later('La reconnaissance vocale n’est pas chargée.') }, source: info.source }); s.end(); return; }
     try {
       onPhase?.('reading');
       const text = await s.run({ station: 'reader', name: 'read', device: stt.device, model: stt.entry?.id ?? null }, async (span) => {

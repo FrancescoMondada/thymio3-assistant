@@ -6,7 +6,7 @@ import { fakeServices, sleep } from './fakes.js';
 
 const audio = (seconds = 2, at = 0) => ({ audio: new Float32Array(16000 * seconds), seconds, startedAt: at, endedAt: at + seconds * 1000, voiceStartedAt: at, voiceEndedAt: at + seconds * 1000, source: 'file' });
 
-function setup({ heard = [], services = {}, graceMs = 3000 } = {}) {
+function setup({ heard = [], services = {}, graceMs = 3000, whenFree } = {}) {
   const trace = createTrace();
   const { services: svc, calls } = fakeServices(services);
   const log = { sentences: [], results: [], dropped: [], phases: [], gets: 0, called: [] };
@@ -23,6 +23,7 @@ function setup({ heard = [], services = {}, graceMs = 3000 } = {}) {
     onPhase: (p) => log.phases.push(p),
     onCalled: (on) => log.called.push(on),
     getGraceMs: () => graceMs,
+    whenFree,
   });
   return { engine, log, calls, trace };
 }
@@ -156,4 +157,17 @@ test('a typed "Thymio" and then a typed order, one after the other: put together
   await t.engine.submitText('avance de dix centimètres');
   await t.engine.idle();
   assert.deepEqual(t.log.sentences.map((x) => x.type), ['name-only', 'command']);
+});
+
+test('an order that comes while the robot receives its phrases waits for the end, then is carried out', async () => {
+  let end;
+  let writing = new Promise((r) => { end = r; });
+  const t = setup({ heard: ['Thymio, avance.'], whenFree: () => writing });
+  t.engine.submit(audio());
+  await sleep(40);
+  assert.equal(t.log.gets, 0, 'what the robot has is looked at after the writing');
+  assert.equal(t.log.phases.at(-1), 'preparing');
+  writing = null; end();
+  await t.engine.idle();
+  assert.equal(t.log.results[0].result.kind, 'program');
 });

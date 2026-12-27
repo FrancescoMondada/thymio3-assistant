@@ -2,6 +2,7 @@
 // away. White with a quiet zone of four modules, whatever the theme: a camera reads dark on light.
 import { useEffect, useMemo } from 'react';
 import { qrMatrix, qrPath } from '../qr.js';
+import { t } from '../i18n.js';
 import { Icon } from './common.jsx';
 
 const QUIET = 4;
@@ -22,7 +23,7 @@ export default function QrShow({ text, label, onClose }) {
           <path d={qrPath(code)} fill="#000" />
         </svg>
       </div>
-      <button type="button" className="qr-close" onClick={onClose} aria-label="Fermer"><Icon name="close" size={22} /></button>
+      <button type="button" className="qr-close" onClick={onClose} aria-label={t('Fermer')}><Icon name="close" size={22} /></button>
     </div>
   );
 }

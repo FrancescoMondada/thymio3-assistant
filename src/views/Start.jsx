@@ -2,6 +2,8 @@
 import { trace, missingBytes } from '../assistant.js';
 import { isAttempt } from '../trace.js';
 import { size } from '../team.js';
+import { t } from '../i18n.js';
+import { rich } from '../ui/common.jsx';
 
 export default function Start({ s }) {
   if (trace.sentences.some(isAttempt)) return null;
@@ -11,13 +13,13 @@ export default function Start({ s }) {
   const missing = missingBytes(s);
   const now = listening && ready ? 1 : 0;
   const steps = [
-    ['Démarrer', <>Appuie sur le <b>bouton rond</b> avec le micro, ci-dessus.{!ready && <> La première fois, les modèles se chargent{missing ? ` (≈ ${size(missing)} à télécharger)` : ''} : attends la fin.</>}{loading && <> <b>Chargement en cours…</b></>}</>],
-    ['Parler', <>Dis <b>« Thymio, avance de dix centimètres »</b> (un ordre) ou <b>« Thymio, comment tu t’appelles ? »</b> (une question), en une seule phrase.</>],
-    ['Observer', <>L’analyse apparaît ci-dessous. Clique sur un bloc ou sur une ligne du graphe pour voir ce qu’il a fait.</>],
+    [t('Démarrer'), <>{rich(t('Appuie sur le **bouton rond** avec le micro, ci-dessus.'))}{!ready && <> {missing ? t('La première fois, les modèles se chargent (≈ {size} à télécharger) : attends la fin.', { size: size(missing) }) : t('La première fois, les modèles se chargent : attends la fin.')}</>}{loading && <> <b>{t('Chargement en cours…')}</b></>}</>],
+    [t('Parler'), rich(t('Dis **« Thymio, avance de dix centimètres »** (un ordre) ou **« Thymio, comment tu t’appelles ? »** (une question), en une seule phrase.'))],
+    [t('Observer'), t('L’analyse apparaît ci-dessous. Clique sur un bloc ou sur une ligne du graphe pour voir ce qu’il a fait.')],
   ];
   return (
-    <section className="howto" aria-label="Comment démarrer">
-      <h2>Comment démarrer</h2>
+    <section className="howto" aria-label={t('Comment démarrer')}>
+      <h2>{t('Comment démarrer')}</h2>
       <ol>
         {steps.map(([title, text], i) => (
           <li key={title} className={i < now ? 'done' : i === now ? 'now' : ''}>
@@ -26,7 +28,7 @@ export default function Start({ s }) {
           </li>
         ))}
       </ol>
-      {s.robot.status !== 'on' && <p className="muted">Facultatif : « Connecter le robot », en haut à droite. Sans robot, la voix sort sur l’ordinateur et les ordres ne sont pas exécutés.</p>}
+      {s.robot.status !== 'on' && <p className="muted">{t('Facultatif : « Connecter le robot », en haut à droite. Sans robot, la voix sort sur l’ordinateur et les ordres ne sont pas exécutés.')}</p>}
     </section>
   );
 }

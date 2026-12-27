@@ -13,7 +13,7 @@ La définition de l'application (en anglais, avec les décisions prises) est dan
 
 ## Pour les enseignants
 
-Une leçon prête à projeter, qui ouvre un assistant vocal pièce par pièce (18 diapositives, en français) :
+Une leçon prête à projeter, qui ouvre un assistant vocal pièce par pièce (19 diapositives, en français) :
 
 - [les diapositives en PowerPoint](docs/diapositives-enseignants.pptx), modifiables (PowerPoint, Keynote, LibreOffice, Google Slides), avec les notes pour l'enseignant.
 
@@ -46,13 +46,13 @@ Ensuite :
 - **une question** (le modèle n'écrit aucun programme) : le modèle écrit une réponse courte, Piper en fait une voix, compressée en MP3, envoyée par Bluetooth et jouée par le robot ;
 - **un refus** de la vérification : le robot dit « Je ne sais pas faire ça ».
 
-Pendant que le modèle écrit, le robot dit « Je réfléchis ». Ces trois phrases fixes sont préparées une fois et gardées dans le robot. Une chose à la fois : une phrase qui arrive pendant un ordre n'est pas lue (« occupé »). Le micro est coupé pendant que le robot ou l'ordinateur fait un son.
+Pendant que le modèle écrit, le robot dit « Je réfléchis ». Ces trois phrases fixes sont préparées une fois et gardées dans le robot : la page les y enregistre elle-même, dès que le robot est connecté et la voix chargée, et recommence quand leur texte change. Une chose à la fois : une phrase qui arrive pendant un ordre n'est pas lue (« occupé »). Le micro est coupé pendant que le robot ou l'ordinateur fait un son.
 
-Les modèles se changent dans les réglages (Whisper tiny / base / small, plusieurs modèles de langage, plusieurs voix), ainsi que la langue parlée (français, anglais, allemand, italien). **Les textes de l'interface sont en français seulement.**
+Les modèles se changent dans les réglages (Whisper tiny / base / small, plusieurs modèles de langage, plusieurs voix), ainsi que la langue (français, anglais, allemand, italien). **La langue choisie est celle de toute l'application** : interface, reconnaissance, réponses et voix ; elle est gardée d'une visite à l'autre. Les phrases de l'interface sont dans `src/words.js`, une ligne par phrase (français, anglais, allemand, italien) ; `npm test` signale une phrase sans traduction. Les traductions n'ont pas été relues par des personnes de langue maternelle.
 
 ## Utiliser
 
-Le bouton rond charge les modèles, écoute, ou s'arrête. « Écrire » permet de taper la phrase au lieu de la dire. Les réglages sont dans le panneau qui s'ouvre en touchant l'icône de l'application, en haut à gauche (ou la touche `D`), comme dans les autres applications Thymio : langue parlée, apparence, montrer le programme (mode Assistant), lien vers l'application (code QR générique ou iOS · Bluefy), robot (phrases gardées, arrêt), modèles, écoute, essais, journal. En haut à droite : la connexion au robot ; une fois connecté, son nom, sa batterie (lue à la connexion) et la version de son micrologiciel, avec « Déconnecter ».
+Le bouton rond charge les modèles, écoute, ou s'arrête. « Écrire » permet de taper la phrase au lieu de la dire. Les réglages sont dans le panneau qui s'ouvre en touchant l'icône de l'application, en haut à gauche (ou la touche `D`), comme dans les autres applications Thymio : langue, apparence, montrer le programme (mode Assistant), lien vers l'application (code QR générique ou iOS · Bluefy), robot (phrases gardées, arrêt), modèles, écoute, essais, journal. En haut à droite : la connexion au robot ; une fois connecté, son nom, sa batterie (lue à la connexion) et la version de son micrologiciel, avec « Déconnecter ».
 
 **Une pause après « Thymio »** : si l'enfant dit « Thymio », s'arrête un instant, puis donne l'ordre, la détection de voix coupe le son en deux. Après « Thymio » seul, la phrase suivante qui commence dans les 3 s (réglable, 0 = jamais) est prise pour l'ordre. Une phrase complète est traitée dès qu'elle se termine, sans attente.
 
@@ -90,7 +90,7 @@ Le bouton rond charge les modèles, écoute, ou s'arrête. « Écrire » permet 
 
 Rien n'est compté pour le mot-clé et la vérification (presque rien), ni pour Bluetooth et le robot. La marge est large : la méthode de calcul de la puce (arrondis, raccourcis) n'est pas visible, et les tokens de Whisper sont devinés d'après la longueur du texte. Les tailles des modèles viennent de Hugging Face (vérifiées le 2026-12-27).
 
-Pas encore montré : le spectrogramme que lit Whisper, et les candidats à chaque token du modèle de langage. Pas encore fait : textes de l'interface en anglais, allemand et italien ; arrêt par la voix.
+Pas encore montré : le spectrogramme que lit Whisper, et les candidats à chaque token du modèle de langage. Pas encore fait : arrêt par la voix.
 
 ## Lancer sur son ordinateur
 
@@ -108,7 +108,7 @@ La version en ligne est republiée à chaque envoi sur `main` (`.github/workflow
 
 ## Les fichiers
 
-- **La chaîne** : `src/listen.js` (micro et détection de voix), `src/stt.js`, `src/engine.js` (une phrase → décision ; règle « occupé »), `src/wake.js` et `src/session.js` (mot-clé), `src/chain.js` (modèle de langage → vérification → voix → robot ; testé sans modèle ni robot), `src/llm.js`, `src/chat.js`, `src/pyscript.js` et `src/py/script_mode.py` (vérification et programme du robot), `src/tts.js`, `src/mp3.js`, `src/robot.js`, `src/stored.js` (les trois phrases gardées dans le robot), `src/battery.js`, `src/assistant.js` (le tout).
+- **La chaîne** : `src/listen.js` (micro et détection de voix), `src/stt.js`, `src/engine.js` (une phrase → décision ; règle « occupé »), `src/wake.js` et `src/session.js` (mot-clé), `src/chain.js` (modèle de langage → vérification → voix → robot ; testé sans modèle ni robot), `src/llm.js`, `src/chat.js`, `src/pyscript.js` et `src/py/script_mode.py` (vérification et programme du robot), `src/tts.js`, `src/mp3.js`, `src/robot.js`, `src/stored.js` et `src/phrases.js` (les trois phrases gardées dans le robot, enregistrées toutes seules), `src/battery.js`, `src/assistant.js` (le tout).
 - **L'interface** : `src/App.jsx`, `src/ui/`, `src/views/` (`Journey` : la pile ; `Attempt` : une tentative ; `Card` : une opération ; `Graph`, `Counter` : le compteur ; `Memory`, `Settings`, `Start`, `Assistant`), `src/share.js` et `src/qr.js` (code QR de l'application), `src/ops.js` (noms et explications des opérations), `src/team.js` (textes des modèles).
 - **Les mesures** : `src/trace.js` (ce qui est enregistré), `src/work.js` (estimations), `src/counter.js` (compteur de calculs), `src/probe.js`, `src/inventory.js`, `src/stepper.js`, `src/draw.js`.
 - **Pour les enseignants** : `docs/slides/` (diapositives), `scripts/slides.mjs` et `scripts/pptx.mjs` (le fichier PowerPoint).
@@ -116,6 +116,6 @@ La version en ligne est republiée à chaque envoi sur `main` (`.github/workflow
 ## État des essais
 
 - **Avec le robot** : la chaîne (parole, ordre exécuté, question et réponse parlée) a été essayée par l'auteur sur un vrai Thymio 3, avec son micro. Les deux modes de l'interface ont aussi été essayés, puis retouchés d'après ses remarques, dont les nouveaux affichages des calculs et une première version du compteur (avec son micro).
-- **Pas encore confirmé sur le robot** : la batterie affichée à la connexion, et la nouvelle phrase « D'accord, j'exécute ton ordre ! » (les trois phrases sont à réenregistrer sur le robot).
+- **Pas encore confirmé sur le robot** : la batterie affichée à la connexion, et l'enregistrement automatique des trois phrases, avec la nouvelle « D'accord, j'exécute ton ordre ! ».
 - **Vérifié seulement sur l'ordinateur** : les dernières retouches, dans le navigateur avec des phrases simulées et par les 177 tests.
 - **Pas encore essayé** : la voix d'un enfant, une salle de classe bruyante, les codes QR lus par un second appareil.
