@@ -8,7 +8,7 @@ import { loadLlm, runLlm, disposeLlm } from './llm.js';
 import { loadTts, runTts, disposeTts } from './tts.js';
 import { encodeForThymio } from './mp3.js';
 import { checkFirmwareAudio } from './firmware-audio.js';
-import { STT_MODELS, LLM_MODELS, TTS_ENGINES } from './models.js';
+import { STT_MODELS, LLM_MODELS, TTS_ENGINES, gpuMissing } from './models.js';
 import { storedPlan, isPhrase } from './stored.js';
 import { createPhraseKeeper } from './phrases.js';
 import * as robot from './robot.js';
@@ -204,7 +204,10 @@ export async function chooseModel(k, patch) {
   await invalidate(k);
   setModel(k, patch);
 }
-export const loadAllModels = async () => { for (const k of ['stt', 'llm', 'tts']) if (store.get().models[k].status !== 'ready') await loadModel(k); };
+export const loadAllModels = async () => {
+  if (gpuMissing(await env, store.get().models.llm.id)) return;       // the screen says why (Talk.jsx)
+  for (const k of ['stt', 'llm', 'tts']) if (store.get().models[k].status !== 'ready') await loadModel(k);
+};
 export const modelsReady = () => !!(handles.stt && handles.llm && handles.tts);
 
 export async function setLang(lang) {

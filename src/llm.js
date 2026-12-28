@@ -10,7 +10,7 @@ import { t } from './i18n.js';
 export async function loadLlm({ entry, device, hasF16, onProgress }) {
   const t0 = performance.now();
   if (entry.engine === 'webllm') {
-    if (!navigator.gpu) throw new Error(t('WebLLM a besoin de WebGPU, que ce navigateur n’offre pas.'));
+    if (!(await navigator.gpu?.requestAdapter())) throw new Error(t('WebLLM a besoin de WebGPU, que ce navigateur n’offre pas.'));
     const webllm = await import('@mlc-ai/web-llm');
     const id = webllmId(entry, hasF16);
     const info = webllm.prebuiltAppConfig.model_list.find((m) => m.model_id === id);

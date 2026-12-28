@@ -3,7 +3,7 @@
 import { voiceWeights } from '../work.js';
 import { useEffect, useState } from 'react';
 import { loadModel, chooseModel, loadAllModels, forgetModel, measureMemory, refreshInventory, modelName, missingBytes, connectToRobot, refreshStored } from '../assistant.js';
-import { STT_MODELS, LLM_MODELS, TTS_ENGINES } from '../models.js';
+import { STT_MODELS, LLM_MODELS, TTS_ENGINES, gpuMissing } from '../models.js';
 import { probe } from '../probe.js';
 import { TEAM, NAMES, COLOURS, PUBLISHED_WEIGHTS, size, duration, count } from '../team.js';
 import { Icon, rich } from '../ui/common.jsx';
@@ -156,7 +156,7 @@ function Member({ s, k }) {
       {drafts > 50e6 && <p>{t('Depuis son premier calcul, il a réservé {size} de mémoire graphique en plus (tampons de travail), et les garde.', { size: size(drafts) })}</p>}
       <div className="actions">
         <label>{k === 'tts' ? t('Voix') : t('Taille')} <select value={k === 'tts' ? m.voice : m.id} disabled={p.loading} onChange={(e) => chooseModel(k, k === 'tts' ? { voice: e.target.value } : { id: e.target.value }).then(refreshInventory)}>{choices.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select></label>
-        <button type="button" className="btn primary" disabled={p.loading || p.ready} onClick={() => loadModel(k)}>{p.ready ? t('Chargé ✓') : p.loading ? t('Chargement…') : p.item ? t('Charger en mémoire') : t('Télécharger (≈ {size})', { size: size(p.expected) })}</button>
+        <button type="button" className="btn primary" disabled={p.loading || p.ready || gpuMissing(s.env, s.models.llm.id)} onClick={() => loadModel(k)}>{p.ready ? t('Chargé ✓') : p.loading ? t('Chargement…') : p.item ? t('Charger en mémoire') : t('Télécharger (≈ {size})', { size: size(p.expected) })}</button>
         {p.item && !p.loading && <Forget key={p.name} item={p.item} />}
       </div>
       {m.status === 'error' && <p className="verdict no">{m.error}</p>}
@@ -205,7 +205,7 @@ export default function Memory({ s }) {
     <div className="memory-view">
       <div className="toolbar">
         <p className="lead">{rich(t('Chaque modèle est une grande liste de nombres (ses poids). La hauteur d’une boîte est proportionnelle à la place qu’il prend. **Touche une boîte.**'))}</p>
-        {!ready && <button type="button" className="btn primary" onClick={loadAllModels} disabled={loading}>{loading ? t('Chargement…') : missing ? t('Télécharger et charger les modèles (≈ {size})', { size: size(missing) }) : t('Charger les modèles')}</button>}
+        {!ready && <button type="button" className="btn primary" onClick={loadAllModels} disabled={loading || gpuMissing(s.env, s.models.llm.id)}>{loading ? t('Chargement…') : missing ? t('Télécharger et charger les modèles (≈ {size})', { size: size(missing) }) : t('Charger les modèles')}</button>}
       </div>
       {s.team.error && <p className="verdict no">{now(s.team.error)}</p>}
       <Picture s={s} picked={picked} onPick={setPicked} />

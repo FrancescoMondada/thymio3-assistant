@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { start, sayTyped, stopTheRobot, missingBytes } from '../assistant.js';
 import { size } from '../team.js';
+import { gpuMissing } from '../models.js';
 import { t, m, now } from '../i18n.js';
 import { Icon } from './common.jsx';
 
@@ -25,6 +26,10 @@ export function talkState(s, technical = false) {
   const failed = ['stt', 'llm', 'tts'].find((k) => s.models[k].status === 'error');
   const ready = ['stt', 'llm', 'tts'].every((k) => s.models[k].status === 'ready');
   const listening = s.ears.status === 'on';
+  // said as soon as the page is open: the round button cannot be pressed, nothing is downloaded
+  if (gpuMissing(s.env, s.models.llm.id) && s.models.llm.status !== 'ready') {
+    return { kind: 'error', blocked: true, title: t('Cet ordinateur ne convient pas'), sub: t('Il faut WebGPU (la puce graphique), que ce navigateur n’offre pas. Essaie avec Chrome à jour sur un ordinateur récent.') };
+  }
   if (loading) {
     const done = ['stt', 'llm', 'tts'].filter((k) => s.models[k].status === 'ready').length;
     const progress = (done + s.models[loading].progress) / 3;
@@ -91,7 +96,7 @@ export default function Talk({ s, compact = false }) {
   };
   return (
     <div className={`talk ${compact ? 'compact' : ''} is-${state.kind}`}>
-      <button type="button" className="orb" onClick={start} disabled={busy} style={{ '--level': level, '--progress': state.progress ?? 0 }}
+      <button type="button" className="orb" onClick={start} disabled={busy || state.blocked} style={{ '--level': level, '--progress': state.progress ?? 0 }}
         aria-label={listening ? t('Arrêter d’écouter') : ready ? t('Écouter') : t('Démarrer')} title={listening ? t('Arrêter d’écouter') : ready ? t('Écouter') : t('Démarrer')}>
         <span className="halo" />
         <span className="disc"><Icon name="mic" size={compact ? 26 : 56} /></span>

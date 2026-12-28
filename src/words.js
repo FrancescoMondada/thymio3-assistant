@@ -292,6 +292,8 @@ export default [
   ['J’ouvre le micro…', 'I am opening the microphone…', 'Ich öffne das Mikrofon…', 'Apro il microfono…'],
   ['Ouverture du microphone…', 'Opening the microphone…', 'Mikrofon wird geöffnet…', 'Apertura del microfono…'],
   ['Quelque chose n’a pas marché', 'Something went wrong', 'Etwas hat nicht geklappt', 'Qualcosa non ha funzionato'],
+  ['Cet ordinateur ne convient pas', 'This computer is not suitable', 'Dieser Computer eignet sich nicht', 'Questo computer non è adatto'],
+  ['Il faut WebGPU (la puce graphique), que ce navigateur n’offre pas. Essaie avec Chrome à jour sur un ordinateur récent.', 'WebGPU (the graphics chip) is needed, and this browser does not offer it. Try an up-to-date Chrome on a recent computer.', 'Nötig ist WebGPU (der Grafikchip), was dieser Browser nicht bietet. Versuche es mit einem aktuellen Chrome auf einem neueren Computer.', 'Serve WebGPU (il processore grafico), che questo browser non offre. Prova con Chrome aggiornato su un computer recente.'],
   ['Je n’entends pas', 'I cannot hear', 'Ich höre nichts', 'Non sento'],
   ['Problème de microphone', 'Microphone problem', 'Problem mit dem Mikrofon', 'Problema del microfono'],
   ['Je n’écoute pas', 'I am not listening', 'Ich höre nicht zu', 'Non sto ascoltando'],

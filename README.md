@@ -1,6 +1,6 @@
 # Thymio assistant
 
-Assistant vocal pour le Thymio 3 et, surtout, **outil pour comprendre comment un assistant vocal fonctionne** (enfants d'environ 10 ans). Tout se passe dans le navigateur : les modèles sont téléchargés une fois, puis rien n'est envoyé à un serveur pour comprendre ou répondre.
+Assistant vocal pour le Thymio 3 et, surtout, **outil pour comprendre comment un assistant vocal fonctionne** (enfants à partir de 10 ans). Tout se passe dans le navigateur : les modèles sont téléchargés une fois, puis rien n'est envoyé à un serveur pour comprendre ou répondre.
 
 **En ligne : <https://francescomondada.github.io/thymio3-assistant/>**
 
@@ -16,8 +16,6 @@ La définition de l'application (en anglais, avec les décisions prises) est dan
 Une leçon prête à projeter, qui ouvre un assistant vocal pièce par pièce (20 diapositives, en français) :
 
 - [les diapositives en PowerPoint](docs/diapositives-enseignants.pptx), modifiables (PowerPoint, Keynote, LibreOffice, Google Slides), avec les notes pour l'enseignant.
-
-La leçon n'a pas encore été donnée en classe.
 
 Sources dans `docs/slides/` ; les dessins au trait sont faits par `node scripts/sketches.mjs`, et `npm run docs:slides` refait le fichier PowerPoint (avec Chrome).
 
@@ -115,7 +113,6 @@ La version en ligne est republiée à chaque envoi sur `main` (`.github/workflow
 
 ## État des essais
 
-- **Avec le robot** : la chaîne (parole, ordre exécuté, question et réponse parlée) a été essayée par l'auteur sur un vrai Thymio 3, avec son micro. Les deux modes de l'interface ont aussi été essayés, puis retouchés d'après ses remarques, dont les nouveaux affichages des calculs et une première version du compteur (avec son micro).
-- **Pas encore confirmé sur le robot** : la batterie affichée à la connexion, et l'enregistrement automatique des trois phrases, avec la nouvelle « D'accord, j'exécute ton ordre ! ».
-- **Vérifié seulement sur l'ordinateur** : les dernières retouches, dans le navigateur avec des phrases simulées et par les 177 tests.
+- **Avec le robot** : la chaîne (parole, ordre exécuté, question et réponse parlée) a été essayée par l'auteur sur un vrai Thymio 3, avec son micro, dans les 4 langues. Les deux modes de l'interface ont aussi été essayés, puis retouchés d'après ses remarques, dont les nouveaux affichages des calculs et une première version du compteur (avec son micro).
+- **Vérifié seulement sur l'ordinateur** : les dernières retouches, dans le navigateur avec des phrases simulées et par les 196 tests.
 - **Pas encore essayé** : la voix d'un enfant, une salle de classe bruyante, les codes QR lus par un second appareil.
