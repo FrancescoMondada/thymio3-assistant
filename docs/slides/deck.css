@@ -18,3 +18,7 @@ h3 { font-size: 34px; line-height: 1.25; }
 .note { font-size: 24px; line-height: 1.4; color: #555555; }
 .quote { font-size: 34px; font-weight: 700; line-height: 1.35; }
 .big { font-size: 96px; font-weight: 700; line-height: 1.05; }
+
+section { counter-increment: page; }
+section::after { content: counter(page); position: absolute; right: 48px; bottom: 32px; font-size: 28px; line-height: 1.2; color: #555555; }
+#cover::after { content: none; }

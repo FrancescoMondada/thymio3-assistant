@@ -39,7 +39,7 @@ function measure() {
   };
   // the handwritten notes: the hand used here is wider than the one of the online deck, so it is written smaller
   for (const el of document.querySelectorAll('.hand')) el.style.fontSize = `${Math.round(parseFloat(getComputedStyle(el).fontSize) * 0.72)}px`;
-  return [...document.querySelectorAll('section')].map((section) => {
+  return [...document.querySelectorAll('section')].map((section, index) => {
     const origin = section.getBoundingClientRect();
     const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height }; };
     const visit = (el) => {
@@ -82,7 +82,10 @@ function measure() {
       else if (el !== section && fill) shapes.push({ type: 'shape', ...r, fill, radius });
       return shapes.length && children.length ? [{ type: 'group', ...r, items: [...shapes, ...children] }] : [...shapes, ...children];
     };
-    return { background: hex(getComputedStyle(section).backgroundColor), items: [...section.children].flatMap(visit), notes: section.querySelector('aside')?.textContent.trim() ?? '' };
+    // the slide's number (deck.css writes it with section::after): the script cannot read such a text, only its style
+    const after = getComputedStyle(section, '::after'), numbered = after.content.includes('counter(');
+    const number = numbered ? [{ type: 'number', number: index + 1, x: 1920 - parseFloat(after.right) - 96, y: 1080 - parseFloat(after.bottom) - lineHeight(after), w: 96, h: lineHeight(after), size: parseFloat(after.fontSize), color: hex(after.color) }] : [];
+    return { background: hex(getComputedStyle(section).backgroundColor), items: [...[...section.children].flatMap(visit), ...number], notes: section.querySelector('aside')?.textContent.trim() ?? '' };
   });
 }
 

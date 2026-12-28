@@ -57,6 +57,9 @@ function element(item, next, pictures) {
     const same = `<a:off x="${emu(item.x)}" y="${emu(item.y)}"/><a:ext cx="${emu(item.w)}" cy="${emu(item.h)}"/>`;
     return `<p:grpSp><p:nvGrpSpPr><p:cNvPr id="${id}" name="Groupe ${id}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm>${same}${same.replace('a:off', 'a:chOff').replace('a:ext', 'a:chExt')}</a:xfrm></p:grpSpPr>${item.items.map((i) => element(i, next, pictures)).join('')}</p:grpSp>`;
   }
+  if (item.type === 'number') {                                      // a field: PowerPoint keeps it right when slides are moved
+    return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Numéro ${id}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(item)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="b"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr algn="r"/><a:fld id="{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}" type="slidenum"><a:rPr lang="fr-CH" sz="${Math.round(item.size * 50)}">${solid(item.color)}<a:latin typeface="${FONT}"/></a:rPr><a:t>${item.number}</a:t></a:fld></a:p></p:txBody></p:sp>`;
+  }
   if (item.type === 'picture') {
     const rid = pictures(item.image);
     return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="Image ${id}" descr="${esc(item.alt ?? '')}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(item)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
