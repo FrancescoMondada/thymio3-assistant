@@ -1,35 +1,12 @@
-<section id="llm" lang="fr" data-transition="fade" style="gap:20px">
+<section id="llm" lang="fr" style="gap:26px" data-transition="fade">
 <div class="head">
-<p class="eyebrow" style="color:#B03A6E">Étape 4&#160;: le modèle de langage</p>
+<p class="eyebrow hand" style="color:#a61e5f">Étape 4&#160;: le modèle de langage</p>
 <h2>Un programme ou une réponse&#160;?</h2>
 </div>
-<div class="cols" style="height:368px">
-<div class="card" style="border-top:12px solid #B03A6E">
-<h3 style="color:#8E2A57">Un ordre donne un programme</h3>
-<p class="stepname">«&#160;Thymio, avance de dix centimètres.&#160;»</p>
-<div class="chips">
-<p class="chip">forward</p>
-<p class="chip">(</p>
-<p class="chip">10</p>
-<p class="chip">)</p>
-</div>
-<p class="cardtext">Des instructions pour le robot. Elles sont <b>vérifiées</b>, puis exécutées.</p>
-</div>
-<div class="card" style="border-top:12px solid #2456C4">
-<h3 style="color:#2456C4">Une question donne une réponse</h3>
-<p class="stepname">«&#160;Thymio, comment tu t’appelles&#160;?&#160;»</p>
-<div class="chips">
-<p class="chip" style="background:#DFE8FB;color:#1B4397">Je</p>
-<p class="chip" style="background:#DFE8FB;color:#1B4397">m’appelle</p>
-<p class="chip" style="background:#DFE8FB;color:#1B4397">Thymio</p>
-<p class="chip" style="background:#DFE8FB;color:#1B4397">.</p>
-</div>
-<p class="cardtext">Une phrase pour les humains, dite à voix haute. Elle n’est <b>pas vérifiée</b>&#160;: elle peut être fausse.</p>
-</div>
-</div>
-<p class="lead">Le modèle essaie d’abord d’écrire un programme. S’il n’en écrit aucun, c’est une question&#160;: on lui demande alors une réponse.</p>
-<p class="say" style="background:#182033;color:#F7F5EF;font-size:32px">Piège&#160;: «&#160;Tu vois un obstacle&#160;?&#160;» donne un programme, car il faut lire un capteur.</p>
-<p class="note">Dans les deux cas, il lit des consignes, puis écrit un token (un morceau de mot) après l’autre, avec 1,5&#160;milliard de poids.</p>
+<div style="display:flex;gap:96px;align-items:flex-start;height:300px"><div style="flex:1;display:flex;flex-direction:column;gap:16px"><h3 style="color:#a61e5f;transform:translate(0, 52px)">Un ordre donne un programme</h3><p class="quote" style="font-size:30px;transform:translate(0, 52px)">«&#160;Thymio, avance de dix centimètres.&#160;»</p><p class="code" style="font-size:40px;color:#a61e5f;transform:translate(0, 52px)">forward | ( | 10 | )</p><p class="text" style="transform:translate(0, 52px)">Des instructions pour le robot. Elles sont <b>vérifiées</b>, puis exécutées.</p></div><div style="flex:1;display:flex;flex-direction:column;gap:16px"><h3 style="color:#1d4ed8;transform:translate(0, 52px)">Une question donne une réponse</h3><p class="quote" style="font-size:30px;transform:translate(0, 52px)">«&#160;Thymio, comment tu t’appelles&#160;?&#160;»</p><p class="code" style="font-size:40px;color:#1d4ed8;transform:translate(0, 52px)">Je | m’appelle | Thymio | .</p><p class="text" style="transform:translate(0, 52px)">Une phrase pour les humains, dite à voix haute. Elle n’est <b>pas vérifiée</b>&#160;: elle peut être fausse.</p></div></div>
+<p class="lead" style="transform:translate(0, 126px)">Le modèle essaie d’abord d’écrire un programme. S’il n’en écrit aucun, c’est une question&#160;: on lui demande alors une réponse.</p>
+<p class="say hand" style="font-size:48px;color:#c62828;transform:translate(0, 126px)">Piège&#160;: «&#160;Tu vois un obstacle&#160;?&#160;» donne un programme, car il faut lire un capteur.</p>
+<p class="note" style="transform:translate(0, 126px)">Dans les deux cas, il lit des consignes, puis écrit un token (un morceau de mot) après l’autre, avec 1,5&#160;milliard de poids.</p>
 <aside>Jeu à faire d’abord&#160;: «&#160;Il était une…&#160;». Toute la classe répond «&#160;fois&#160;». Le modèle fait la même chose, avec des nombres&#160;: il propose ce qui suit le plus probablement. Il ne «&#160;comprend&#160;» pas comme nous, et ses poids ne changent pas pendant qu’on l’utilise.
 
 Faites deviner, pour quelques phrases, s’il faut un programme ou une réponse&#160;: «&#160;Allume-toi en rouge&#160;», «&#160;Combien de roues as-tu&#160;?&#160;», «&#160;Quelle couleur vois-tu&#160;?&#160;».

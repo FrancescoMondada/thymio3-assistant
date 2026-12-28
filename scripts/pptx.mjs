@@ -6,7 +6,7 @@ import { crc32, deflateRawSync } from 'node:zlib';
 const EMU = 6350;                                                  // per pixel: 1920 px = 13.33 in
 const emu = (px) => Math.round(px * EMU);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const FONT = 'Arial';                                              // on every computer, so the text does not move when the file is opened
+const FONT = 'Arial';                                              // on every computer, so the text does not move when the file is opened (a run may name another: r.font)
 
 function zip(files) {
   const parts = [], central = [];
@@ -36,7 +36,7 @@ const rels = (list) => xml(`<Relationships xmlns="http://schemas.openxmlformats.
 
 // ---- text ---------------------------------------------------------------------------------------------------------------
 const solid = (color) => `<a:solidFill><a:srgbClr val="${color}"/></a:solidFill>`;
-const run = (r) => `<a:r><a:rPr lang="fr-CH" sz="${Math.max(100, Math.round(r.size * 50))}" b="${r.bold ? 1 : 0}" i="${r.italic ? 1 : 0}" kern="1200" dirty="0">${solid(r.color ?? '182033')}<a:latin typeface="${FONT}"/><a:cs typeface="${FONT}"/></a:rPr><a:t>${esc(r.text)}</a:t></a:r>`;
+const run = (r) => `<a:r><a:rPr lang="fr-CH" sz="${Math.max(100, Math.round(r.size * 50))}" b="${r.bold ? 1 : 0}" i="${r.italic ? 1 : 0}" kern="1200" dirty="0">${solid(r.color ?? '182033')}<a:latin typeface="${r.font ?? FONT}"/><a:cs typeface="${r.font ?? FONT}"/></a:rPr><a:t>${esc(r.text)}</a:t></a:r>`;
 function paragraph(p, align) {
   const spacing = p.lineHeight ? `<a:lnSpc><a:spcPts val="${Math.round(p.lineHeight * 50)}"/></a:lnSpc>` : '';
   const list = p.number ? `<a:buFont typeface="+mj-lt"/><a:buAutoNum type="arabicPeriod"/>` : '<a:buNone/>';

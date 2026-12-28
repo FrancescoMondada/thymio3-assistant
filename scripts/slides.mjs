@@ -28,7 +28,8 @@ function measure() {
         const text = node.textContent.replace(/[ \t\r\n]+/g, ' ');
         if (!text) return;
         const cs = getComputedStyle(node.parentElement);
-        out.at(-1).push({ text, size: parseFloat(cs.fontSize), bold: +cs.fontWeight >= 600, italic: cs.fontStyle === 'italic', color: hex(cs.color) });
+        const font = cs.fontFamily.split(',')[0].replace(/["']/g, '');
+        out.at(-1).push({ text, size: parseFloat(cs.fontSize), bold: +cs.fontWeight >= 600, italic: cs.fontStyle === 'italic', color: hex(cs.color), font });
       } else if (node.nodeName === 'BR') out.push([]);
       else node.childNodes.forEach(walk);
     };
@@ -36,6 +37,8 @@ function measure() {
     for (const l of out) if (l.length) { l[0].text = l[0].text.replace(/^ /, ''); l.at(-1).text = l.at(-1).text.replace(/ $/, ''); }
     return out.map((l) => l.filter((r) => r.text)).filter((l) => l.length).map((runs) => ({ runs, lineHeight: lineHeight(getComputedStyle(el)) }));
   };
+  // the handwritten notes: the hand used here is wider than the one of the online deck, so it is written smaller
+  for (const el of document.querySelectorAll('.hand')) el.style.fontSize = `${Math.round(parseFloat(getComputedStyle(el).fontSize) * 0.72)}px`;
   return [...document.querySelectorAll('section')].map((section) => {
     const origin = section.getBoundingClientRect();
     const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height }; };
@@ -89,7 +92,8 @@ try {
 aside { display: none } h1, h2, h3, p, li, td, th { overflow-wrap: break-word }
 table { width: 100%; border-collapse: collapse } th, td { padding: .35em .6em; text-align: left; border: 2px solid #0003 }
 ${readFileSync(join(source, 'deck.css'), 'utf8')}
-body, body * { font-family: Arial !important }`;                                  // (laid out with the typeface of the PowerPoint file)
+body, body * { font-family: Arial !important }
+.hand, .hand * { font-family: 'Comic Sans MS' !important } .code { font-family: 'Courier New' !important }`;   // (laid out with the typefaces of the PowerPoint file, all on Mac and Windows)
   const page = join(work, 'deck.html');
   writeFileSync(page, `<!doctype html><meta charset="utf-8"><base href="${pathToFileURL(`${source}/`).href}"><style>${css}</style>${deck.order.map((id) => readFileSync(join(source, 'slides', `${id}.html`), 'utf8')).join('')}
 <script>addEventListener('load', () => { const out = document.createElement('pre'); out.id = 'measured'; out.textContent = encodeURIComponent(JSON.stringify((${measure})())); document.body.append(out); });</script>`);
