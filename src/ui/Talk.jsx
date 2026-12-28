@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { start, sayTyped, stopTheRobot, missingBytes } from '../assistant.js';
 import { size } from '../team.js';
-import { gpuMissing } from '../models.js';
+import { gpuProblem } from '../models.js';
 import { t, m, now } from '../i18n.js';
 import { Icon } from './common.jsx';
 
@@ -27,8 +27,12 @@ export function talkState(s, technical = false) {
   const ready = ['stt', 'llm', 'tts'].every((k) => s.models[k].status === 'ready');
   const listening = s.ears.status === 'on';
   // said as soon as the page is open: the round button cannot be pressed, nothing is downloaded
-  if (gpuMissing(s.env, s.models.llm.id) && s.models.llm.status !== 'ready') {
+  const unfit = s.models.llm.status !== 'ready' && gpuProblem(s.env, s.models.llm.id);
+  if (unfit === 'none') {
     return { kind: 'error', blocked: true, title: t('Cet ordinateur ne convient pas'), sub: t('Il faut WebGPU (la puce graphique), que ce navigateur n’offre pas. Essaie avec Chrome à jour sur un ordinateur récent.') };
+  }
+  if (unfit === 'limited') {
+    return { kind: 'error', blocked: true, title: t('Ce navigateur ne convient pas'), sub: t('L’accès à la puce graphique est trop limité ici. Ouvre cette page avec Chrome à jour.') };
   }
   if (loading) {
     const done = ['stt', 'llm', 'tts'].filter((k) => s.models[k].status === 'ready').length;

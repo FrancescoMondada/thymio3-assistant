@@ -114,5 +114,5 @@ La version en ligne est republiée à chaque envoi sur `main` (`.github/workflow
 ## État des essais
 
 - **Avec le robot** : la chaîne (parole, ordre exécuté, question et réponse parlée) a été essayée par l'auteur sur un vrai Thymio 3, avec son micro, dans les 4 langues. Les deux modes de l'interface ont aussi été essayés, puis retouchés d'après ses remarques, dont les nouveaux affichages des calculs et une première version du compteur (avec son micro).
-- **Vérifié seulement sur l'ordinateur** : les dernières retouches, dans le navigateur avec des phrases simulées et par les 196 tests.
+- **Vérifié seulement sur l'ordinateur** : les dernières retouches, dans le navigateur avec des phrases simulées et par les 197 tests.
 - **Pas encore essayé** : la voix d'un enfant, une salle de classe bruyante, les codes QR lus par un second appareil.

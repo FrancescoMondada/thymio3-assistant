@@ -1,7 +1,7 @@
 // The Brain: a small language model, WebLLM (WebGPU only, fast) or transformers.js (GPU or CPU).
 // Both return the same thing: the text, the time to the first piece (= the time spent reading the instructions and the sentence), the total
 // time, the number of pieces (tokens) and the speed.
-import { webllmId, tjsDtype } from './models.js';
+import { webllmId, tjsDtype, WEBLLM_STORAGE_BUFFERS } from './models.js';
 import { tjsProgress } from './progress.js';
 import { scriptMessages } from './pyscript.js';
 import { chatMessages } from './chat.js';
@@ -10,7 +10,9 @@ import { t } from './i18n.js';
 export async function loadLlm({ entry, device, hasF16, onProgress }) {
   const t0 = performance.now();
   if (entry.engine === 'webllm') {
-    if (!(await navigator.gpu?.requestAdapter())) throw new Error(t('WebLLM a besoin de WebGPU, que ce navigateur n’offre pas.'));
+    const adapter = await navigator.gpu?.requestAdapter();
+    if (!adapter) throw new Error(t('WebLLM a besoin de WebGPU, que ce navigateur n’offre pas.'));
+    if (adapter.limits.maxStorageBuffersPerShaderStage < WEBLLM_STORAGE_BUFFERS) throw new Error(t('L’accès à la puce graphique est trop limité ici. Ouvre cette page avec Chrome à jour.'));
     const webllm = await import('@mlc-ai/web-llm');
     const id = webllmId(entry, hasF16);
     const info = webllm.prebuiltAppConfig.model_list.find((m) => m.model_id === id);

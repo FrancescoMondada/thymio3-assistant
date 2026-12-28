@@ -4,7 +4,7 @@ import {
   loadModel, chooseModel, feedAudio, playAsMicrophone, decodeTo16k, setLang, setSettings, sayTyped, setTheme, setShowProgram,
   stopTheRobot, storeSounds, deleteOldSounds, refreshStored,
 } from '../assistant.js';
-import { STT_MODELS, LLM_MODELS, TTS_ENGINES, LANGS } from '../models.js';
+import { STT_MODELS, LLM_MODELS, TTS_ENGINES, LANGS, webllmProblem } from '../models.js';
 import { TESTS } from '../sentences.js';
 import { charge } from '../battery.js';
 import { APP_URL } from '../share.js';
@@ -45,7 +45,7 @@ function Models({ s }) {
       </ModelRow>
       <ModelRow k="llm" label={t('Modèle de langage (LLM)')} s={s}>
         <select value={s.models.llm.id} onChange={(e) => chooseModel('llm', { id: e.target.value })}>
-          <optgroup label={s.env?.gpu ? t('WebLLM (puce graphique seulement)') : t('WebLLM (puce graphique seulement, pas disponible ici)')}>{web.map((x) => <option key={x.id} value={x.id} disabled={!s.env?.gpu}>{x.label.replace(' (writes code)', ` ${t('(écrit du code)')}`)}</option>)}</optgroup>
+          <optgroup label={s.env && !webllmProblem(s.env) ? t('WebLLM (puce graphique seulement)') : t('WebLLM (puce graphique seulement, pas disponible ici)')}>{web.map((x) => <option key={x.id} value={x.id} disabled={!s.env || !!webllmProblem(s.env)}>{x.label.replace(' (writes code)', ` ${t('(écrit du code)')}`)}</option>)}</optgroup>
           <optgroup label={t('transformers.js (puce graphique ou processeur)')}>{tjs.map((x) => <option key={x.id} value={x.id}>{x.label} · ≈ {t('{n} Mo', { n: x.mb[dev] })}</option>)}</optgroup>
         </select>
       </ModelRow>

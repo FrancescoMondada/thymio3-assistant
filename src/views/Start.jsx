@@ -2,12 +2,12 @@
 import { trace, missingBytes } from '../assistant.js';
 import { isAttempt } from '../trace.js';
 import { size } from '../team.js';
-import { gpuMissing } from '../models.js';
+import { gpuProblem } from '../models.js';
 import { t } from '../i18n.js';
 import { rich } from '../ui/common.jsx';
 
 export default function Start({ s }) {
-  if (trace.sentences.some(isAttempt) || gpuMissing(s.env, s.models.llm.id)) return null;     // (how to start: not on a computer that cannot)
+  if (trace.sentences.some(isAttempt) || gpuProblem(s.env, s.models.llm.id)) return null;     // (how to start: not on a computer that cannot)
   const ready = ['stt', 'llm', 'tts'].every((k) => s.models[k].status === 'ready');
   const loading = ['stt', 'llm', 'tts'].some((k) => s.models[k].status === 'loading');
   const listening = s.ears.status === 'on';

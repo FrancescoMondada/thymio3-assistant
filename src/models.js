@@ -33,9 +33,14 @@ export const LLM_MODELS = [
   { id: 'tjs-qwen25-15', engine: 'tjs', repo: 'onnx-community/Qwen2.5-1.5B-Instruct', label: 'Qwen2.5 1.5B', mb: { webgpu: 1222, wasm: 1579 } },
 ];
 
-// WebLLM runs only on the graphics chip: true when the chosen language model is one of those and this computer offers no usable chip, so
-// that nothing is downloaded for an assistant that could not start. `env` (env.js) is null until the computer has been looked at.
-export const gpuMissing = (env, llmId) => !!env && (!env.gpu || env.gpu.fallback) && LLM_MODELS.find((x) => x.id === llmId)?.engine === 'webllm';
+// WebLLM runs only on the graphics chip, and asks it for 10 "storage buffers per shader stage" (written in the library, lib/index.js).
+// Firefox on a Mac offers 9. The reason it cannot run here: 'none' = no usable chip, 'limited' = the browser gives too little of it, null =
+// nothing stops it, or the computer has not been looked at yet (`env`, see env.js).
+export const WEBLLM_STORAGE_BUFFERS = 10;
+export const webllmProblem = (env) => (!env ? null : !env.gpu || env.gpu.fallback ? 'none' : env.gpu.storageBuffers < WEBLLM_STORAGE_BUFFERS ? 'limited' : null);
+
+// The same for the language model that is chosen, so that nothing is downloaded for an assistant that could not start.
+export const gpuProblem = (env, llmId) => (LLM_MODELS.find((x) => x.id === llmId)?.engine === 'webllm' ? webllmProblem(env) : null);
 
 // WebLLM builds its model ids like "Qwen2.5-0.5B-Instruct-q4f16_1-MLC"; GPUs without 16-bit shader support need q4f32_1.
 export const webllmId = (entry, hasF16) => `${entry.model}-${hasF16 ? 'q4f16_1' : 'q4f32_1'}-MLC`;

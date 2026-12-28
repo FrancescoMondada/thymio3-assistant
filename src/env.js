@@ -20,6 +20,7 @@ export async function getEnvironment() {
           maxBufferMB: Math.round(adapter.limits.maxBufferSize / 1048576),
           maxStorageBindingMB: Math.round(adapter.limits.maxStorageBufferBindingSize / 1048576),
           fallback: !!adapter.isFallbackAdapter,
+          storageBuffers: adapter.limits.maxStorageBuffersPerShaderStage,   // WebLLM needs 10 (models.js)
         };
       }
     }
